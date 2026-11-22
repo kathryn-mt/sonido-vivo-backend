@@ -1,112 +1,123 @@
-# sonido-vivo-backend
-Backend de Sonido Vivo desarrollado con Node.js, Express y PostgreSQL
+cd ~/sonido-vivo-backend
 
-# Sonido Vivo - Backend
+python3 - <<'PY'
+from pathlib import Path
 
-## Tecnologías
+ruta = Path("README.md")
+codigo = ruta.read_text()
 
-- Node.js y Express
-- PostgreSQL mediante `pg`
-- JWT para autenticación y autorización
-- bcrypt para el hash de contraseñas
-- Swagger UI / OpenAPI 3 para documentación interactiva
+def reemplazar(anterior, nuevo):
+    global codigo
+    if codigo.count(anterior) != 1:
+        raise SystemExit("Texto no encontrado o duplicado. No se guardaron cambios.")
+    codigo = codigo.replace(anterior, nuevo, 1)
 
-## Estructura principal
+reemplazar(
+    "Contrato OpenAPI de autenticación y usuarios",
+    "Contrato OpenAPI de autenticación, usuarios y productos"
+)
 
-```text
-controllers/       Controladores de autenticación, usuarios y productos
-routes/            Rutas Express
-middlewares/       Verificación de JWT y roles
-utils/             Validaciones compartidas
-docs/openapi.json  Contrato OpenAPI de autenticación y usuarios
-docs/swagger.js    Registro de Swagger UI
-tests/             Pruebas automatizadas
-server.js          Configuración e inicio de Express
-```
-
-## Instalación e inicio
-
-```bash
-npm install
-node server.js
-```
-
-El servidor escucha en el puerto `3000`. Las variables de entorno requeridas
-para la conexión y JWT deben configurarse localmente; no se documentan ni
-incluyen valores secretos en este repositorio.
-
-## Swagger UI
-
-Abrir [http://localhost:3000/api/docs](http://localhost:3000/api/docs). La
-interfaz ofrece **Try it out** y el botón **Authorize** para proporcionar un
-JWT al probar rutas protegidas. Los endpoints públicos de registro e inicio de
-sesión no requieren autorización. La especificación usa el mismo origen que
-Swagger UI.
-
-La documentación actual cubre:
-
-- Autenticación: registro, login de cliente, login de personal, cambio de
-  contraseña, perfil y acceso administrativo.
-- Usuarios: listado, creación de vendedores, consulta, actualización y
-  desactivación lógica.
-
-Los endpoints de productos existen en la API, pero aún no están incluidos en
+reemplazar(
+    """Los endpoints de productos existen en la API, pero aún no están incluidos en
 esta documentación. Los endpoints de pedidos tampoco se documentan aquí.
 OpenAPI está organizado para que se puedan agregar después nuevos tags y
-paths en `docs/openapi.json`.
+paths en `docs/openapi.json`.""",
+    """- Productos: listado, consulta por ID, registro, modificación y eliminación.
+  Incluye validaciones, ofertas, inventario y permisos por roles.
 
-## Autenticación y permisos
+OpenAPI permite incorporar nuevos módulos mediante tags y paths
+en `docs/openapi.json`."""
+)
 
-Los endpoints protegidos usan `Authorization: Bearer <JWT>`. El token se
-obtiene mediante los endpoints de inicio de sesión. Los roles del backend son
-`CLIENTE`, `VENDEDOR` y `ADMINISTRADOR`.
+reemplazar(
+    "## Frontend",
+    """| Productos | GET | `/api/v1/productos` | Público |
+| Productos | GET | `/api/v1/productos/{id}` | Público |
+| Productos | POST | `/api/v1/productos` | JWT, VENDEDOR o ADMINISTRADOR |
+| Productos | PUT | `/api/v1/productos/{id}` | JWT, VENDEDOR o ADMINISTRADOR |
+| Productos | DELETE | `/api/v1/productos/{id}` | JWT, ADMINISTRADOR |
 
-- `CLIENTE` y `VENDEDOR` pueden consultar y actualizar su propio perfil.
-- En su propio perfil, `CLIENTE` y `VENDEDOR` solo pueden modificar nombre,
-  apellido, región, comuna y dirección.
-- RUN, correo, rol y estado de cuenta no se cambian mediante la actualización
-  del perfil. La contraseña se cambia exclusivamente en
-  `PATCH /api/v1/auth/cambiar-password`.
-- `ADMINISTRADOR` puede listar y crear usuarios, consultar perfiles y
-  desactivar cuentas; la desactivación es lógica y no elimina el registro.
+## Frontend"""
+)
 
-## Endpoints documentados
+reemplazar(
+    "## Estado general",
+    """| Modificar productos | Listo | Actualización de productos en PostgreSQL. |
+| Eliminar productos | Listo | Operación exclusiva del administrador. |
+| Ofertas y descuentos | Listo | Precio actual y precio anterior almacenados en PostgreSQL. |
+| Swagger de productos | Listo | Cinco operaciones documentadas y verificadas. |
+| Validaciones de productos | Listo | Validación de campos, precios, stock y categorías. |
+| Testing de productos | Listo | 19 pruebas automatizadas aprobadas. |
 
-| Módulo | Método | Endpoint | Acceso |
-|---|---|---|---|
-| Autenticación | POST | `/api/v1/auth/registro` | Público |
-| Autenticación | POST | `/api/v1/auth/login` | Público |
-| Autenticación | POST | `/api/v1/auth/login-personal` | Público |
-| Autenticación | PATCH | `/api/v1/auth/cambiar-password` | JWT |
-| Autenticación | GET | `/api/v1/auth/perfil` | JWT |
-| Autenticación | GET | `/api/v1/auth/administracion` | JWT, ADMINISTRADOR |
-| Usuarios | GET | `/api/v1/usuarios` | JWT, ADMINISTRADOR |
-| Usuarios | POST | `/api/v1/usuarios` | JWT, ADMINISTRADOR |
-| Usuarios | GET | `/api/v1/usuarios/{id}` | JWT, propietario o ADMINISTRADOR |
-| Usuarios | PUT | `/api/v1/usuarios/{id}` | JWT, propietario o ADMINISTRADOR |
-| Usuarios | DELETE | `/api/v1/usuarios/{id}` | JWT, ADMINISTRADOR |
+## Estado general"""
+)
 
-## Frontend
+if "## Módulo de productos - Kathryn Mora" in codigo:
+    raise SystemExit("El modulo ya esta documentado.")
 
-Repositorio frontend: [Sonido-Vivo-Proyecto](https://github.com/kathryn-mt/Sonido-Vivo-Proyecto).
+codigo += """
 
-# Avance del proyecto - Sonido Vivo Backend
+## Módulo de productos - Kathryn Mora
 
-| Operación | Estado | Qué significa |
-|---|---|---|
-| Conexión EC2 con PostgreSQL RDS | Listo | El backend se conecta correctamente a la base de datos de AWS mediante SSL. |
-| Servidor Node.js y Express | Listo | El servidor funciona en el puerto 3000 y responde correctamente. |
-| Ruta de saludo | Listo | La ruta `/api/saludo` responde correctamente. |
-| Consultar productos | Listo | La ruta GET `/api/v1/productos` permite consultar los productos almacenados en PostgreSQL. |
-| Registrar productos | Listo | La ruta POST `/api/v1/productos` permite registrar productos en PostgreSQL. |
-| Tabla de usuarios | Listo | La tabla existe en PostgreSQL y conserva los datos después de reiniciar el backend. Las contraseñas se almacenan mediante hash. |
-| Inicio de sesión | Listo | El login consulta al usuario, comprueba el hash de la contraseña y entrega un JWT. |
-| Registro de usuarios | Listo | El registro guarda los usuarios en PostgreSQL con el rol asignado por el servidor. |
-| Modificar usuarios | Listo | Se comprobó la modificación de datos y su persistencia en PostgreSQL. |
-| Listar usuarios | Listo | Se comprobó el listado con administrador y la restricción de acceso para clientes. |
-| Eliminar o desactivar usuarios | Listo | Se comprobó la desactivación lógica, la persistencia del registro y el bloqueo del inicio de sesión. |
-| Swagger de autenticación y usuarios | Listo | OpenAPI 3 se sirve en `/api/docs` e incluye pruebas interactivas y autenticación JWT. |
+### Funcionalidades
 
-## Estado general
+- CRUD de productos mediante Express y PostgreSQL.
+- Consulta pública del catálogo.
+- Gestión de productos e inventario por vendedores y administradores.
+- Eliminación exclusiva del administrador.
+- Validaciones de campos obligatorios y longitud de textos.
+- Control de códigos SKU duplicados.
+- Validación de categorías existentes.
+- Precios positivos expresados en pesos chilenos.
+- Stock entero no negativo.
+- Precio anterior opcional y superior al precio actual.
+- Manejo de errores HTTP 400, 401, 403, 404, 409 y 503.
 
-El backend de Sonido Vivo cuenta con conexión a PostgreSQL mediante Amazon RDS, servidor Node.js y Express, gestión de productos, autenticación mediante JWT y operaciones CRUD de usuarios.
+### Archivos principales
+
+- `controllers/productos.controller.js`
+- `routes/productos.routes.js`
+- `docs/openapi.json`
+- `tests/productos.test.js`
+- `database/migrations/20261121_productos_ofertas_catalogo.sql`
+
+### Migración de productos y ofertas
+
+Antes de ejecutar la versión actualizada del backend, aplicar la migración
+sobre una base de datos que ya tenga el esquema principal de Sonido Vivo.
+
+La migración incorpora el campo de precio anterior, su restricción
+de validación y los datos iniciales del catálogo y categorías.
+
+Archivo:
+
+`database/migrations/20261121_productos_ofertas_catalogo.sql`
+
+Ejecutar desde la raíz del backend, con la conexión configurada en `.env`:
+
+```bash
+node - <<'JS'
+const fs = require('node:fs');
+const pool = require('./db');
+
+async function aplicarMigracion() {
+    try {
+        const sql = fs.readFileSync(
+            'database/migrations/20261121_productos_ofertas_catalogo.sql',
+            'utf8'
+        );
+
+        await pool.query(sql);
+        console.log('Migracion aplicada correctamente');
+
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+
+    } finally {
+        await pool.end();
+    }
+}
+
+aplicarMigracion();
+JS

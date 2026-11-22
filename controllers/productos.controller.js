@@ -66,84 +66,70 @@ function validarDatosProducto(datosProducto) {
     const modelo = datosProducto.modelo;
     const categoria = datosProducto.categoria;
     const precio = datosProducto.precio;
+    const precioAnterior = datosProducto.precioAnterior;
     const stock = datosProducto.stock;
     const descripcion = datosProducto.descripcion;
     const imagen = datosProducto.imagen;
-    const precioAnterior = datosProducto.precioAnterior;
 
-    // Validar los datos obligatorios
+    // VALIDAR CODIGO
 
     if (
         typeof codigo !== 'string' ||
         !codigo.trim() ||
-        codigo.trim().length > 50 ||
+        codigo.trim().length > 50
+    ) {
+        return 'Debes ingresar un código válido de máximo 50 caracteres';
+    }
+
+    // VALIDAR NOMBRE
+
+    if (
         typeof nombre !== 'string' ||
         !nombre.trim() ||
-        nombre.trim().length > 150 ||
+        nombre.trim().length > 150
+    ) {
+        return 'Debes ingresar un nombre válido de máximo 150 caracteres';
+    }
+
+    // VALIDAR MARCA
+
+    if (
+        typeof marca !== 'string' ||
+        !marca.trim() ||
+        marca.trim().length > 100
+    ) {
+        return 'Debes ingresar una marca válida de máximo 100 caracteres';
+    }
+
+    // VALIDAR MODELO
+
+    if (
+        typeof modelo !== 'string' ||
+        !modelo.trim() ||
+        modelo.trim().length > 100
+    ) {
+        return 'Debes ingresar un modelo válido de máximo 100 caracteres';
+    }
+
+    // VALIDAR CATEGORIA
+
+    if (
         typeof categoria !== 'string' ||
-        !categoria.trim() ||
-        typeof precio !== 'number' ||
+        !categoria.trim()
+    ) {
+        return 'Debes seleccionar una categoría';
+    }
+
+    // VALIDAR PRECIO
+
+    if (
         !Number.isSafeInteger(precio) ||
-        precio < 0 ||
-        !Number.isInteger(stock) ||
-        stock < 0
+        precio <= 0
     ) {
-        return 'Debes ingresar código, nombre, categoría, precio y stock válidos';
+        return 'El precio debe ser un entero mayor que cero';
     }
 
-    // Validar marca
-
-    if (
-        marca !== undefined &&
-        marca !== null &&
-        (
-            typeof marca !== 'string' ||
-            marca.length > 100
-        )
-    ) {
-        return 'La marca debe ser un texto válido';
-    }
-
-    // Validar modelo
-
-    if (
-        modelo !== undefined &&
-        modelo !== null &&
-        (
-            typeof modelo !== 'string' ||
-            modelo.length > 100
-        )
-    ) {
-        return 'El modelo debe ser un texto válido';
-    }
-
-    // Validar descripción
-
-    if (
-        descripcion !== undefined &&
-        descripcion !== null &&
-        (
-            typeof descripcion !== 'string' ||
-            descripcion.length > 500
-        )
-    ) {
-        return 'La descripción debe tener como máximo 500 caracteres';
-    }
-
-    // Validar imagen
-
-    if (
-        imagen !== undefined &&
-        imagen !== null &&
-        (
-            typeof imagen !== 'string' ||
-            imagen.length > 500
-        )
-    ) {
-        return 'La imagen debe ser un texto válido';
-    }
-
-    // Validar precio anterior para productos en oferta
+    // VALIDAR PRECIO ANTERIOR
 
     if (
         precioAnterior !== undefined &&
@@ -154,6 +140,39 @@ function validarDatosProducto(datosProducto) {
         )
     ) {
         return 'El precio anterior debe ser mayor al precio actual';
+    }
+
+    // VALIDAR STOCK
+
+    if (
+        !Number.isSafeInteger(stock) ||
+        stock < 0 ||
+        stock > 2147483647
+    ) {
+        return 'El stock debe ser un entero válido igual o mayor que cero';
+    }
+
+    // VALIDAR DESCRIPCION
+
+    if (
+        typeof descripcion !== 'string' ||
+        !descripcion.trim() ||
+        descripcion.length > 500
+    ) {
+        return 'Debes ingresar una descripción de máximo 500 caracteres';
+    }
+
+    // VALIDAR IMAGEN
+
+    if (
+        imagen !== undefined &&
+        imagen !== null &&
+        (
+            typeof imagen !== 'string' ||
+            imagen.length > 500
+        )
+    ) {
+        return 'La imagen admite máximo 500 caracteres';
     }
 
     return null;

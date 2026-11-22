@@ -2171,61 +2171,73 @@
         "required": [
           "codigo",
           "nombre",
+          "marca",
+          "modelo",
           "categoria",
           "precio",
-          "stock"
+          "stock",
+          "descripcion"
         ],
         "properties": {
           "codigo": {
             "type": "string",
             "maxLength": 50,
-            "example": "MIC-TEST-001"
+            "example": "MIC-TEST-001",
+            "minLength": 1
           },
           "nombre": {
             "type": "string",
             "maxLength": 150,
-            "example": "Micrófono dinámico"
+            "example": "Micrófono dinámico",
+            "minLength": 1
           },
           "marca": {
             "type": "string",
-            "nullable": true,
+            "nullable": false,
             "maxLength": 100,
-            "example": "Shure"
+            "example": "Shure",
+            "minLength": 1
           },
           "modelo": {
             "type": "string",
-            "nullable": true,
+            "nullable": false,
             "maxLength": 100,
-            "example": "SM58"
+            "example": "SM58",
+            "minLength": 1
           },
           "categoria": {
             "type": "string",
             "description": "Nombre de una categoría existente.",
-            "example": "Micrófonos"
+            "example": "Micrófonos",
+            "minLength": 1
           },
           "precio": {
             "type": "integer",
-            "minimum": 0,
+            "minimum": 1,
             "description": "Precio actual en pesos chilenos.",
-            "example": 100000
+            "example": 100000,
+            "maximum": 9007199254740991
           },
           "precioAnterior": {
             "type": "integer",
             "nullable": true,
             "minimum": 1,
             "description": "Precio anterior. Debe superar el precio actual o ser null.",
-            "example": 150000
+            "example": 150000,
+            "maximum": 9007199254740991
           },
           "stock": {
             "type": "integer",
             "minimum": 0,
-            "example": 10
+            "example": 10,
+            "maximum": 2147483647
           },
           "descripcion": {
             "type": "string",
-            "nullable": true,
+            "nullable": false,
             "maxLength": 500,
-            "example": "Micrófono dinámico para sonido en vivo."
+            "example": "Micrófono dinámico para sonido en vivo.",
+            "minLength": 1
           },
           "imagen": {
             "type": "string",
