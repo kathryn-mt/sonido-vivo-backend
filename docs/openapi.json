@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Sonido Vivo API",
-    "description": "Documentación viva de autenticación y gestión de usuarios. Las rutas de productos y pedidos no forman parte de esta especificación todavía.",
+    "description": "Documentación de la API REST de Sonido Vivo. Incluye autenticación, gestión de usuarios, productos, catálogo, inventario y ofertas. El módulo de pedidos se encuentra pendiente de integración.",
     "version": "1.0.0"
   },
   "servers": [
@@ -19,12 +19,18 @@
     {
       "name": "Usuarios",
       "description": "Gestión administrativa y actualización de perfiles propios."
+    },
+    {
+      "name": "Productos",
+      "description": "Gestión del catálogo, inventario y ofertas."
     }
   ],
   "paths": {
     "/api/v1/auth/registro": {
       "post": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "registrarCliente",
         "summary": "Registrar un cliente",
         "description": "Registra una cuenta con rol CLIENTE asignado por el servidor. Todos los campos indicados son obligatorios.",
@@ -120,7 +126,9 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "iniciarSesionCliente",
         "summary": "Iniciar sesión de cliente",
         "description": "Autentica cuentas CLIENTE utilizando correo electrónico y contraseña.",
@@ -205,7 +213,9 @@
     },
     "/api/v1/auth/login-personal": {
       "post": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "iniciarSesionPersonal",
         "summary": "Iniciar sesión de personal",
         "description": "Autentica cuentas VENDEDOR o ADMINISTRADOR mediante RUN y contraseña.",
@@ -277,7 +287,9 @@
     },
     "/api/v1/auth/cambiar-password": {
       "patch": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "cambiarPassword",
         "summary": "Cambiar la contraseña propia",
         "description": "Requiere JWT. La contraseña nueva debe tener entre 8 y 128 caracteres y ser diferente a la actual.",
@@ -371,7 +383,9 @@
     },
     "/api/v1/auth/perfil": {
       "get": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "consultarPerfil",
         "summary": "Consultar identidad autenticada",
         "description": "Requiere JWT válido. Devuelve únicamente el ID y rol incluidos en el token.",
@@ -429,7 +443,9 @@
     },
     "/api/v1/auth/administracion": {
       "get": {
-        "tags": ["Autenticación"],
+        "tags": [
+          "Autenticación"
+        ],
         "operationId": "accederAdministracion",
         "summary": "Verificar acceso de administrador",
         "description": "Requiere JWT válido y rol ADMINISTRADOR.",
@@ -500,7 +516,9 @@
     },
     "/api/v1/usuarios": {
       "get": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "listarUsuarios",
         "summary": "Listar usuarios",
         "description": "Solo ADMINISTRADOR. La respuesta incluye los datos públicos de cada cuenta.",
@@ -582,7 +600,9 @@
         }
       },
       "post": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "crearVendedor",
         "summary": "Registrar un vendedor",
         "description": "Solo ADMINISTRADOR. El rol VENDEDOR y el estado activo son asignados por el servidor.",
@@ -721,7 +741,9 @@
         }
       ],
       "get": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "obtenerUsuario",
         "summary": "Consultar un usuario",
         "description": "Requiere JWT. Solo ADMINISTRADOR o el propietario de la cuenta.",
@@ -823,7 +845,9 @@
         }
       },
       "put": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "actualizarUsuario",
         "summary": "Actualizar un usuario",
         "description": "Requiere JWT. ADMINISTRADOR puede actualizar los campos de perfil documentados. CLIENTE y VENDEDOR solo pueden modificar su propia cuenta y únicamente nombre, apellido, region, comuna y direccion. RUN, email/correo, rol, id_rol, activo, password_hash, password e id_usuario no se pueden modificar como propietario. La contraseña se cambia en PATCH /api/v1/auth/cambiar-password.",
@@ -975,7 +999,9 @@
         }
       },
       "delete": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "desactivarUsuario",
         "summary": "Desactivar un usuario",
         "description": "Solo ADMINISTRADOR. Realiza una desactivación lógica (activo = 0); no elimina físicamente el registro. El administrador no puede desactivar su propia cuenta.",
@@ -1092,7 +1118,9 @@
     },
     "/api/v1/usuarios/{id}/reactivar": {
       "patch": {
-        "tags": ["Usuarios"],
+        "tags": [
+          "Usuarios"
+        ],
         "operationId": "reactivarUsuario",
         "summary": "Reactivar un usuario",
         "description": "Solo ADMINISTRADOR. Reactiva una cuenta desactivada sin crear un usuario ni modificar sus demás datos o su rol. El cuerpo de la solicitud no se utiliza; solo se actualizan activo y fecha_actualizacion.",
@@ -1222,6 +1250,395 @@
           }
         }
       }
+    },
+    "/api/v1/productos": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "operationId": "listarProductos",
+        "summary": "Listar productos",
+        "description": "Consulta el catálogo de productos desde PostgreSQL.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Listado obtenido correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Producto"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No fue posible consultar los productos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Productos"
+        ],
+        "operationId": "registrarProducto",
+        "summary": "Registrar producto",
+        "description": "Disponible para VENDEDOR y ADMINISTRADOR.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Producto registrado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Producto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o categoría inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente o inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol sin autorización.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un producto con ese código.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No fue posible registrar el producto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/productos/{id}": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "operationId": "obtenerProductoPorId",
+        "summary": "Consultar producto por ID",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del producto.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Producto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El ID debe ser un número entero positivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Producto no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No fue posible consultar el producto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Productos"
+        ],
+        "operationId": "modificarProducto",
+        "summary": "Modificar producto",
+        "description": "Actualiza los datos de un producto. Disponible para VENDEDOR y ADMINISTRADOR.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del producto.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Producto actualizado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Producto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID, datos o categoría inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente o inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol sin autorización.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Producto no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Código de producto duplicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No fue posible modificar el producto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Productos"
+        ],
+        "operationId": "eliminarProducto",
+        "summary": "Eliminar producto",
+        "description": "Disponible exclusivamente para ADMINISTRADOR.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del producto.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto eliminado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductoEliminado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente o inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol sin autorización.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Producto no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El producto está asociado a pedidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No fue posible eliminar el producto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1236,7 +1653,9 @@
     "schemas": {
       "Mensaje": {
         "type": "object",
-        "required": ["mensaje"],
+        "required": [
+          "mensaje"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
@@ -1245,7 +1664,13 @@
       },
       "Identidad": {
         "type": "object",
-        "required": ["id", "nombre", "apellido", "email", "rol"],
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "email",
+          "rol"
+        ],
         "properties": {
           "id": {
             "oneOf": [
@@ -1269,7 +1694,11 @@
           },
           "rol": {
             "type": "string",
-            "enum": ["CLIENTE", "VENDEDOR", "ADMINISTRADOR"]
+            "enum": [
+              "CLIENTE",
+              "VENDEDOR",
+              "ADMINISTRADOR"
+            ]
           }
         }
       },
@@ -1280,11 +1709,18 @@
           },
           {
             "type": "object",
-            "required": ["activo", "creado_en", "run"],
+            "required": [
+              "activo",
+              "creado_en",
+              "run"
+            ],
             "properties": {
               "activo": {
                 "type": "integer",
-                "enum": [0, 1]
+                "enum": [
+                  0,
+                  1
+                ]
               },
               "creado_en": {
                 "type": "string",
@@ -1367,7 +1803,10 @@
       },
       "LoginCliente": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
           "email": {
             "type": "string",
@@ -1382,7 +1821,10 @@
       },
       "LoginPersonal": {
         "type": "object",
-        "required": ["run", "password"],
+        "required": [
+          "run",
+          "password"
+        ],
         "properties": {
           "run": {
             "type": "string",
@@ -1397,7 +1839,10 @@
       },
       "CambioPassword": {
         "type": "object",
-        "required": ["passwordActual", "passwordNueva"],
+        "required": [
+          "passwordActual",
+          "passwordNueva"
+        ],
         "properties": {
           "passwordActual": {
             "type": "string",
@@ -1414,7 +1859,13 @@
       },
       "CrearVendedor": {
         "type": "object",
-        "required": ["nombre", "apellido", "correo", "run", "password"],
+        "required": [
+          "nombre",
+          "apellido",
+          "correo",
+          "run",
+          "password"
+        ],
         "properties": {
           "nombre": {
             "type": "string",
@@ -1504,7 +1955,11 @@
           },
           "rol": {
             "type": "string",
-            "enum": ["ADMINISTRADOR", "VENDEDOR", "CLIENTE"]
+            "enum": [
+              "ADMINISTRADOR",
+              "VENDEDOR",
+              "CLIENTE"
+            ]
           },
           "region": {
             "type": "string",
@@ -1522,7 +1977,11 @@
       },
       "LoginRespuesta": {
         "type": "object",
-        "required": ["mensaje", "token", "usuario"],
+        "required": [
+          "mensaje",
+          "token",
+          "usuario"
+        ],
         "properties": {
           "mensaje": {
             "type": "string",
@@ -1539,7 +1998,10 @@
       },
       "RegistroClienteRespuesta": {
         "type": "object",
-        "required": ["mensaje", "usuario"],
+        "required": [
+          "mensaje",
+          "usuario"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
@@ -1551,7 +2013,9 @@
               },
               {
                 "type": "object",
-                "required": ["rol"]
+                "required": [
+                  "rol"
+                ]
               }
             ]
           }
@@ -1559,7 +2023,10 @@
       },
       "CrearVendedorRespuesta": {
         "type": "object",
-        "required": ["mensaje", "usuario"],
+        "required": [
+          "mensaje",
+          "usuario"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
@@ -1598,7 +2065,10 @@
               },
               "activo": {
                 "type": "integer",
-                "enum": [0, 1]
+                "enum": [
+                  0,
+                  1
+                ]
               },
               "region": {
                 "type": "string",
@@ -1618,7 +2088,9 @@
               },
               "rol": {
                 "type": "string",
-                "enum": ["VENDEDOR"]
+                "enum": [
+                  "VENDEDOR"
+                ]
               }
             }
           }
@@ -1626,7 +2098,10 @@
       },
       "UsuarioRespuesta": {
         "type": "object",
-        "required": ["mensaje", "usuario"],
+        "required": [
+          "mensaje",
+          "usuario"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
@@ -1638,7 +2113,11 @@
       },
       "ListaUsuariosRespuesta": {
         "type": "object",
-        "required": ["mensaje", "total", "usuarios"],
+        "required": [
+          "mensaje",
+          "total",
+          "usuarios"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
@@ -1657,23 +2136,193 @@
       },
       "PerfilRespuesta": {
         "type": "object",
-        "required": ["mensaje", "usuario"],
+        "required": [
+          "mensaje",
+          "usuario"
+        ],
         "properties": {
           "mensaje": {
             "type": "string"
           },
           "usuario": {
             "type": "object",
-            "required": ["id", "rol"],
+            "required": [
+              "id",
+              "rol"
+            ],
             "properties": {
               "id": {
                 "type": "string"
               },
               "rol": {
                 "type": "string",
-                "enum": ["CLIENTE", "VENDEDOR", "ADMINISTRADOR"]
+                "enum": [
+                  "CLIENTE",
+                  "VENDEDOR",
+                  "ADMINISTRADOR"
+                ]
               }
             }
+          }
+        }
+      },
+      "ProductoEntrada": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre",
+          "categoria",
+          "precio",
+          "stock"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "MIC-TEST-001"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150,
+            "example": "Micrófono dinámico"
+          },
+          "marca": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "Shure"
+          },
+          "modelo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "SM58"
+          },
+          "categoria": {
+            "type": "string",
+            "description": "Nombre de una categoría existente.",
+            "example": "Micrófonos"
+          },
+          "precio": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Precio actual en pesos chilenos.",
+            "example": 100000
+          },
+          "precioAnterior": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "Precio anterior. Debe superar el precio actual o ser null.",
+            "example": 150000
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 10
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Micrófono dinámico para sonido en vivo."
+          },
+          "imagen": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "/assets/shure-sm58.jpg"
+          }
+        }
+      },
+      "Producto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "MIC-TEST-001"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150,
+            "example": "Micrófono dinámico"
+          },
+          "marca": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "Shure"
+          },
+          "modelo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "SM58"
+          },
+          "categoria": {
+            "type": "string",
+            "description": "Nombre de una categoría existente.",
+            "example": "Micrófonos"
+          },
+          "precio": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Precio actual en pesos chilenos.",
+            "example": 100000
+          },
+          "precioAnterior": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "Precio anterior. Debe superar el precio actual o ser null.",
+            "example": 150000
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 10
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Micrófono dinámico para sonido en vivo."
+          },
+          "imagen": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "/assets/shure-sm58.jpg"
+          },
+          "id": {
+            "type": "integer",
+            "example": 12
+          },
+          "id_categoria": {
+            "type": "integer",
+            "example": 5
+          },
+          "activo": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 1
+          }
+        }
+      },
+      "ProductoEliminado": {
+        "type": "object",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "example": "Producto eliminado correctamente"
+          },
+          "id": {
+            "type": "integer",
+            "example": 12
           }
         }
       }

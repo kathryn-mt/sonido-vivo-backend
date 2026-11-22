@@ -16,7 +16,11 @@ function prepararProducto(producto) {
         categoria: producto.categoria,
         id_categoria: Number(producto.id_categoria),
         precio: Number(producto.precio_clp),
-        precioAnterior: null,
+        precioAnterior:
+            producto.precio_anterior_clp === null ||
+            producto.precio_anterior_clp === undefined
+                ? null
+                : Number(producto.precio_anterior_clp),
         stock: Number(producto.stock),
         descripcion: producto.descripcion,
         imagen: producto.imagen_url,
@@ -39,6 +43,7 @@ const consultaProductos = `
         p.modelo,
         p.descripcion,
         p.precio_clp,
+        p.precio_anterior_clp,
         p.stock,
         p.imagen_url,
         p.activo,
@@ -78,7 +83,7 @@ function validarDatosProducto(datosProducto) {
         typeof categoria !== 'string' ||
         !categoria.trim() ||
         typeof precio !== 'number' ||
-        !Number.isFinite(precio) ||
+        !Number.isSafeInteger(precio) ||
         precio < 0 ||
         !Number.isInteger(stock) ||
         stock < 0
@@ -138,13 +143,17 @@ function validarDatosProducto(datosProducto) {
         return 'La imagen debe ser un texto válido';
     }
 
-    // El modelo actual no contempla precio anterior
+    // Validar precio anterior para productos en oferta
 
     if (
         precioAnterior !== undefined &&
-        precioAnterior !== null
+        precioAnterior !== null &&
+        (
+            !Number.isSafeInteger(precioAnterior) ||
+            precioAnterior <= precio
+        )
     ) {
-        return 'El modelo de base de datos todavía no contempla precioAnterior';
+        return 'El precio anterior debe ser mayor al precio actual';
     }
 
     return null;
@@ -303,6 +312,7 @@ async function registrarProducto(req, res) {
 
     const categoria = datosProducto.categoria.trim();
     const precio = datosProducto.precio;
+    const precioAnterior = datosProducto.precioAnterior ?? null;
     const stock = datosProducto.stock;
 
     const descripcion = datosProducto.descripcion === undefined
@@ -337,13 +347,14 @@ async function registrarProducto(req, res) {
                 modelo,
                 descripcion,
                 precio_clp,
+                precio_anterior_clp,
                 stock,
                 imagen_url,
                 activo
             )
             VALUES (
                 $1, $2, $3, $4, $5,
-                $6, $7, $8, $9, $10
+                $6, $7, $8, $9, $10, $11
             )
             RETURNING id_producto`,
             [
@@ -354,6 +365,7 @@ async function registrarProducto(req, res) {
                 modelo,
                 descripcion,
                 precio,
+                precioAnterior,
                 stock,
                 imagen,
                 1
@@ -433,6 +445,7 @@ async function modificarProducto(req, res) {
 
     const categoria = datosProducto.categoria.trim();
     const precio = datosProducto.precio;
+    const precioAnterior = datosProducto.precioAnterior ?? null;
     const stock = datosProducto.stock;
 
     const descripcion = datosProducto.descripcion === undefined
@@ -468,9 +481,10 @@ async function modificarProducto(req, res) {
                 modelo = $5,
                 descripcion = $6,
                 precio_clp = $7,
-                stock = $8,
-                imagen_url = $9
-             WHERE id_producto = $10
+                precio_anterior_clp = $8,
+                stock = $9,
+                imagen_url = $10
+             WHERE id_producto = $11
              RETURNING id_producto`,
             [
                 idCategoria,
@@ -480,6 +494,7 @@ async function modificarProducto(req, res) {
                 modelo,
                 descripcion,
                 precio,
+                precioAnterior,
                 stock,
                 imagen,
                 id
