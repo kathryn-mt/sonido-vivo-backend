@@ -115,6 +115,15 @@ function crearFilaProducto() {
     };
 }
 
+function crearFilaUsuario(rol) {
+
+    return {
+        id_usuario: 999,
+        activo: 1,
+        rol: rol
+    };
+}
+
 
 // REALIZAR PETICIONES HTTP
 
@@ -149,9 +158,11 @@ async function peticion(metodo, ruta, datos, rol) {
 
 // SIMULAR CONSULTAS SIN MODIFICAR POSTGRESQL
 
-function simularConsultas(t, respuestas) {
+function simularConsultas(t, respuestas, rol) {
 
-    const pendientes = respuestas.slice();
+    const pendientes = rol
+        ? [{ rows: [crearFilaUsuario(rol)] }].concat(respuestas)
+        : respuestas.slice();
 
     return t.mock.method(
         pool,
@@ -268,7 +279,7 @@ async function (t) {
 test('POST como cliente - 403',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'CLIENTE');
 
     const respuesta = await peticion(
         'POST',
@@ -278,7 +289,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 403);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -291,7 +302,7 @@ async function (t) {
         { rows: [{ id_categoria: 8 }] },
         { rows: [{ id_producto: 99 }] },
         { rows: [crearFilaProducto()] }
-    ]);
+    ], 'VENDEDOR');
 
     const respuesta = await peticion(
         'POST',
@@ -305,9 +316,9 @@ async function (t) {
     assert.equal(respuesta.status, 201);
     assert.equal(datos.id, 99);
     assert.equal(datos.precioAnterior, 150000);
-    assert.equal(consulta.mock.callCount(), 3);
+    assert.equal(consulta.mock.callCount(), 4);
 
-    const parametros = consulta.mock.calls[1].arguments[1];
+    const parametros = consulta.mock.calls[2].arguments[1];
 
     assert.equal(parametros[1], 'TEST-001');
     assert.equal(parametros[6], 100000);
@@ -326,7 +337,7 @@ async function (t) {
     simularConsultas(t, [
         { rows: [{ id_categoria: 8 }] },
         error
-    ]);
+    ], 'VENDEDOR');
 
     const respuesta = await peticion(
         'POST',
@@ -346,7 +357,7 @@ async function (t) {
 
     simularConsultas(t, [
         { rows: [] }
-    ]);
+    ], 'VENDEDOR');
 
     const respuesta = await peticion(
         'POST',
@@ -364,7 +375,7 @@ async function (t) {
 test('POST rechaza precio cero - 400',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'VENDEDOR');
 
     const datos = crearDatosValidos();
     datos.precio = 0;
@@ -377,7 +388,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 400);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -386,7 +397,7 @@ async function (t) {
 test('POST rechaza precio anterior menor - 400',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'VENDEDOR');
 
     const datos = crearDatosValidos();
     datos.precioAnterior = 50000;
@@ -399,7 +410,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 400);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -408,7 +419,7 @@ async function (t) {
 test('POST rechaza marca vacia - 400',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'VENDEDOR');
 
     const datos = crearDatosValidos();
     datos.marca = '';
@@ -421,7 +432,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 400);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -430,7 +441,7 @@ async function (t) {
 test('POST rechaza stock negativo - 400',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'VENDEDOR');
 
     const datos = crearDatosValidos();
     datos.stock = -5;
@@ -443,7 +454,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 400);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -461,7 +472,7 @@ async function (t) {
         { rows: [{ id_categoria: 8 }] },
         { rows: [{ id_producto: 99 }] },
         { rows: [fila] }
-    ]);
+    ], 'VENDEDOR');
 
     const datos = crearDatosValidos();
 
@@ -488,7 +499,7 @@ async function (t) {
 test('DELETE como vendedor - 403',
 async function (t) {
 
-    const consulta = simularConsultas(t, []);
+    const consulta = simularConsultas(t, [], 'VENDEDOR');
 
     const respuesta = await peticion(
         'DELETE',
@@ -498,7 +509,7 @@ async function (t) {
     );
 
     assert.equal(respuesta.status, 403);
-    assert.equal(consulta.mock.callCount(), 0);
+    assert.equal(consulta.mock.callCount(), 1);
 });
 
 
@@ -509,7 +520,7 @@ async function (t) {
 
     simularConsultas(t, [
         { rows: [{ id_producto: 99 }] }
-    ]);
+    ], 'ADMINISTRADOR');
 
     const respuesta = await peticion(
         'DELETE',
@@ -536,7 +547,7 @@ async function (t) {
 
     simularConsultas(t, [
         { rows: [] }
-    ]);
+    ], 'ADMINISTRADOR');
 
     const respuesta = await peticion(
         'DELETE',
@@ -557,7 +568,7 @@ async function (t) {
     const error = new Error('Restriccion de clave foranea');
     error.code = '23503';
 
-    simularConsultas(t, [error]);
+    simularConsultas(t, [error], 'ADMINISTRADOR');
 
     const respuesta = await peticion(
         'DELETE',

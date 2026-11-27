@@ -1,11 +1,9 @@
 
 const jwt = require('jsonwebtoken');
+const pool = require('../db');
 
-// ==========================================
-// VERIFICAR TOKEN JWT
-// ==========================================
-
-function verificarToken(req, res, next) {
+// Verificar JWT y comprobar que el usuario siga activo
+async function verificarToken(req, res, next) {
     const authorizationHeader = req.headers.authorization;
 
     if (typeof authorizationHeader !== 'string') {
@@ -35,14 +33,41 @@ function verificarToken(req, res, next) {
     }
 
     try {
+        // Comprobar firma y expiración del JWT
         const datosToken = jwt.verify(
             partesToken[1],
             process.env.JWT_SECRET
         );
 
+        // Consultar el estado y rol actual en PostgreSQL
+        const consulta = await pool.query(
+            `SELECT
+                u.id_usuario,
+                u.activo,
+                r.nombre AS rol
+             FROM usuarios u
+             INNER JOIN roles r
+                ON u.id_rol = r.id_rol
+             WHERE u.id_usuario = $1`,
+            [datosToken.sub]
+        );
+
+        // Comprobar que el usuario exista y esté activo
+        if (
+            consulta.rows.length === 0 ||
+            !consulta.rows[0].activo
+        ) {
+            return res.status(401).json({
+                mensaje: 'Tu cuenta está inactiva o ya no existe. Inicia sesión nuevamente.'
+            });
+        }
+
+        const usuarioActual = consulta.rows[0];
+
+        // Utilizar el rol actual de la base de datos
         req.usuario = {
-            id: datosToken.sub,
-            rol: datosToken.rol
+            id: usuarioActual.id_usuario,
+            rol: usuarioActual.rol
         };
 
         return next();
@@ -54,16 +79,21 @@ function verificarToken(req, res, next) {
             });
         }
 
-        return res.status(401).json({
-            mensaje: 'Token inválido'
+        if (error.name === 'JsonWebTokenError') {
+            return res.status(401).json({
+                mensaje: 'Token inválido'
+            });
+        }
+
+        console.error('Error al verificar sesión:', error.message);
+
+        return res.status(500).json({
+            mensaje: 'Error al verificar la sesión'
         });
     }
 }
 
-// ==========================================
-// VERIFICAR ROL DEL USUARIO
-// ==========================================
-
+// Verificar permisos según el rol
 function verificarRol(rolesPermitidos) {
     return function(req, res, next) {
 
@@ -86,11 +116,7 @@ function verificarRol(rolesPermitidos) {
     };
 }
 
-// ==========================================
-// EXPORTAR MIDDLEWARES
-// ==========================================
-
 module.exports = {
-    verificarToken: verificarToken,
-    verificarRol: verificarRol
+    verificarToken,
+    verificarRol
 };

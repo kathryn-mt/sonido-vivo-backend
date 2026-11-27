@@ -71,6 +71,14 @@ async function solicitarReactivacion(id, token, body) {
     });
 }
 
+async function solicitarConsultaUsuario(id, token) {
+    return fetch(baseUrl + '/api/v1/usuarios/' + id, {
+        headers: {
+            authorization: 'Bearer ' + token
+        }
+    });
+}
+
 function reemplazarConsulta(handler) {
     const queryOriginal = pool.query;
     pool.query = handler;
@@ -78,6 +86,13 @@ function reemplazarConsulta(handler) {
     return function() {
         pool.query = queryOriginal;
     };
+}
+
+function esConsultaAutenticacion(sql) {
+    return sql.includes('u.id_usuario,') &&
+        sql.includes('u.activo,') &&
+        sql.includes('INNER JOIN roles') &&
+        sql.includes('WHERE u.id_usuario = $1');
 }
 
 test('reactiva una cuenta inactiva sin cambiar otros datos ni exponer hashes', async function() {
@@ -98,6 +113,16 @@ test('reactiva una cuenta inactiva sin cambiar otros datos ni exponer hashes', a
     };
     const restaurarConsulta = reemplazarConsulta(async function(sql, valores) {
         consultas.push({ sql: sql, valores: valores });
+
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 1,
+                    activo: 1,
+                    rol: 'ADMINISTRADOR'
+                }]
+            };
+        }
 
         if (sql.includes('SELECT id_usuario, activo')) {
             return { rows: [{ id_usuario: 42, activo: 0 }] };
@@ -148,6 +173,16 @@ test('reactiva una cuenta inactiva sin cambiar otros datos ni exponer hashes', a
 test('rechaza reactivar una cuenta que ya está activa', async function() {
     let huboActualizacion = false;
     const restaurarConsulta = reemplazarConsulta(async function(sql) {
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 1,
+                    activo: 1,
+                    rol: 'ADMINISTRADOR'
+                }]
+            };
+        }
+
         if (sql.includes('SELECT id_usuario, activo')) {
             return { rows: [{ id_usuario: 42, activo: 1 }] };
         }
@@ -174,7 +209,17 @@ test('rechaza reactivar una cuenta que ya está activa', async function() {
 
 test('rechaza un ID que no es un entero positivo', async function() {
     let consultas = 0;
-    const restaurarConsulta = reemplazarConsulta(async function() {
+    const restaurarConsulta = reemplazarConsulta(async function(sql) {
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 1,
+                    activo: 1,
+                    rol: 'ADMINISTRADOR'
+                }]
+            };
+        }
+
         consultas += 1;
         return { rows: [] };
     });
@@ -193,7 +238,17 @@ test('rechaza un ID que no es un entero positivo', async function() {
 });
 
 test('responde 404 si el usuario no existe', async function() {
-    const restaurarConsulta = reemplazarConsulta(async function() {
+    const restaurarConsulta = reemplazarConsulta(async function(sql) {
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 1,
+                    activo: 1,
+                    rol: 'ADMINISTRADOR'
+                }]
+            };
+        }
+
         return { rows: [] };
     });
 
@@ -235,13 +290,26 @@ test('responde 401 sin JWT, con JWT inválido o vencido', async function() {
 
 test('responde 403 a CLIENTE y VENDEDOR', async function() {
     let consultas = 0;
-    const restaurarConsulta = reemplazarConsulta(async function() {
+    let rolActual;
+    const restaurarConsulta = reemplazarConsulta(async function(sql) {
         consultas += 1;
+
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 1,
+                    activo: 1,
+                    rol: rolActual
+                }]
+            };
+        }
+
         return { rows: [] };
     });
 
     try {
         for (const rol of ['CLIENTE', 'VENDEDOR']) {
+            rolActual = rol;
             const respuesta = await solicitarReactivacion(
                 '42',
                 crearToken(rol)
@@ -249,7 +317,158 @@ test('responde 403 a CLIENTE y VENDEDOR', async function() {
             assert.equal(respuesta.status, 403);
         }
 
+        assert.equal(consultas, 2);
+    } finally {
+        restaurarConsulta();
+    }
+});
+
+test('consulta el perfil propio de un vendedor activo', async function() {
+    const consultas = [];
+    const usuario = {
+        id: '7',
+        rol: 'VENDEDOR',
+        activo: 1
+    };
+    const restaurarConsulta = reemplazarConsulta(async function(sql, valores) {
+        consultas.push({ sql: sql, valores: valores });
+
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 7,
+                    activo: 1,
+                    rol: 'VENDEDOR'
+                }]
+            };
+        }
+
+        if (sql.includes('FROM usuarios u')) {
+            return { rows: [usuario] };
+        }
+
+        assert.fail('Consulta inesperada: ' + sql);
+    });
+
+    try {
+        const respuesta = await solicitarConsultaUsuario(
+            '7',
+            crearToken('VENDEDOR', { subject: '7' })
+        );
+        const cuerpo = await respuesta.json();
+
+        assert.equal(respuesta.status, 200);
+        assert.deepEqual(cuerpo.usuario, usuario);
+        assert.deepEqual(consultas[0].valores, ['7']);
+        assert.deepEqual(consultas[1].valores, ['7']);
+    } finally {
+        restaurarConsulta();
+    }
+});
+
+test('rechaza antes del controlador el GET de un usuario desactivado', async function() {
+    const consultas = [];
+    const restaurarConsulta = reemplazarConsulta(async function(sql, valores) {
+        consultas.push({ sql: sql, valores: valores });
+
+        if (esConsultaAutenticacion(sql)) {
+            return {
+                rows: [{
+                    id_usuario: 7,
+                    activo: 0,
+                    rol: 'VENDEDOR'
+                }]
+            };
+        }
+
+        assert.fail('El controlador no debe consultar usuarios');
+    });
+
+    try {
+        const respuesta = await solicitarConsultaUsuario(
+            '7',
+            crearToken('VENDEDOR', { subject: '7' })
+        );
+
+        assert.equal(respuesta.status, 401);
+        assert.equal(consultas.length, 1);
+        assert.deepEqual(consultas[0].valores, ['7']);
+    } finally {
+        restaurarConsulta();
+    }
+});
+
+test('rechaza con 401 si el usuario autenticado no existe', async function() {
+    let consultas = 0;
+    const restaurarConsulta = reemplazarConsulta(async function(sql) {
+        consultas += 1;
+        assert.equal(esConsultaAutenticacion(sql), true);
+        return { rows: [] };
+    });
+
+    try {
+        const respuesta = await solicitarConsultaUsuario(
+            '7',
+            crearToken('VENDEDOR', { subject: '7' })
+        );
+
+        assert.equal(respuesta.status, 401);
+        assert.equal(consultas, 1);
+    } finally {
+        restaurarConsulta();
+    }
+});
+
+test('rechaza tokens vencidos e inválidos antes de consultar usuarios', async function() {
+    let consultas = 0;
+    const restaurarConsulta = reemplazarConsulta(async function() {
+        consultas += 1;
+        assert.fail('No debe consultar PostgreSQL para un JWT inválido');
+    });
+
+    try {
+        const vencido = await solicitarConsultaUsuario(
+            '7',
+            crearToken('VENDEDOR', {
+                subject: '7',
+                expiresIn: -1
+            })
+        );
+        const invalido = await solicitarConsultaUsuario(
+            '7',
+            'token-invalido'
+        );
+
+        assert.equal(vencido.status, 401);
+        assert.equal(invalido.status, 401);
         assert.equal(consultas, 0);
+    } finally {
+        restaurarConsulta();
+    }
+});
+
+test('impide que un cliente consulte el perfil de otra cuenta', async function() {
+    let consultas = 0;
+    const restaurarConsulta = reemplazarConsulta(async function(sql) {
+        consultas += 1;
+        assert.equal(esConsultaAutenticacion(sql), true);
+        return {
+            rows: [{
+                id_usuario: 7,
+                activo: 1,
+                rol: 'CLIENTE'
+            }]
+        };
+    });
+
+    try {
+        const respuesta = await solicitarConsultaUsuario(
+            '8',
+            crearToken('CLIENTE', { subject: '7' })
+        );
+
+        assert.equal(respuesta.status, 403);
+        assert.equal(consultas, 1);
     } finally {
         restaurarConsulta();
     }
