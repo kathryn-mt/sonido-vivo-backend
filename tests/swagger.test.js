@@ -7,6 +7,7 @@ const express = require('express');
 const openapi = require('../docs/openapi.json');
 const swagger = require('../docs/swagger');
 
+
 const endpointsEsperados = {
     '/api/v1/auth/registro': ['post'],
     '/api/v1/auth/login': ['post'],
@@ -14,12 +15,19 @@ const endpointsEsperados = {
     '/api/v1/auth/cambiar-password': ['patch'],
     '/api/v1/auth/perfil': ['get'],
     '/api/v1/auth/administracion': ['get'],
+
     '/api/v1/productos': ['get', 'post'],
     '/api/v1/productos/{id}': ['get', 'put', 'delete'],
+
+    '/api/v1/pedidos': ['get', 'post'],
+    '/api/v1/pedidos/{id}': ['get'],
+    '/api/v1/pedidos/{id}/estado': ['patch'],
+
     '/api/v1/usuarios': ['get', 'post'],
     '/api/v1/usuarios/{id}': ['get', 'put', 'delete'],
     '/api/v1/usuarios/{id}/reactivar': ['patch']
 };
+
 
 function comprobarReferencias(documento, valor) {
     if (Array.isArray(valor)) {
@@ -62,16 +70,22 @@ test('OpenAPI declara estructura, autenticación y endpoints con métodos reales
     const rutasAuth = fs.readFileSync(
         require.resolve('../routes/auth.routes'),
         'utf8'
-    );
-    const rutasUsuarios = fs.readFileSync(
-        require.resolve('../routes/usuarios.routes'),
-        'utf8'
-    );
+    ).replace(/\r\n/g, '\n');
 
-    const rutasProductos = fs.readFileSync(
-        require.resolve('../routes/productos.routes'),
-        'utf8'
-    );
+    const rutasUsuarios = fs.readFileSync(
+    require.resolve('../routes/usuarios.routes'),
+    'utf8'
+).replace(/\r\n/g, '\n');
+
+const rutasProductos = fs.readFileSync(
+    require.resolve('../routes/productos.routes'),
+    'utf8'
+).replace(/\r\n/g, '\n');
+
+const rutasPedidos = fs.readFileSync(
+    require.resolve('../routes/pedidos.routes'),
+    'utf8'
+).replace(/\r\n/g, '\n');
 
     for (const ruta of Object.keys(endpointsEsperados)) {
         const metodosDocumentados = Object.keys(openapi.paths[ruta])
@@ -89,13 +103,18 @@ test('OpenAPI declara estructura, autenticación y endpoints con métodos reales
             const esAuth = ruta.startsWith('/api/v1/auth/');
             const esProducto = ruta.startsWith('/api/v1/productos');
 
+            const esPedido = ruta.startsWith('/api/v1/pedidos');
+
             let prefijo = '/api/v1/usuarios';
 
             if (esAuth) {
                 prefijo = '/api/v1/auth';
             } else if (esProducto) {
                 prefijo = '/api/v1/productos';
+            } else if (esPedido) {
+                prefijo = '/api/v1/pedidos';
             }
+
             let rutaExpress = ruta.slice(prefijo.length);
 
             if (!rutaExpress) {
@@ -109,6 +128,8 @@ test('OpenAPI declara estructura, autenticación y endpoints con métodos reales
                 fuenteRutas = rutasAuth;
             } else if (esProducto) {
                 fuenteRutas = rutasProductos;
+            } else if (esPedido) {
+                fuenteRutas = rutasPedidos;
             }
             const declaracion = "router." + metodo + "(\n    '" + rutaExpress + "'";
 

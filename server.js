@@ -3,31 +3,30 @@ const express = require('express');
 const authRoutes = require('./routes/auth.routes');
 const usuariosRoutes = require('./routes/usuarios.routes');
 const productosRoutes = require('./routes/productos.routes');
+const pedidosRoutes = require('./routes/pedidos.routes');
 const swaggerDocs = require('./docs/swagger');
 
-
+// Crear servidor Express
 const app = express();
 const PORT = 3000;
 
-// CONFIGURACIÓN DEL SERVIDOR //
-
+// CONFIGURACIÓN DEL SERVIDOR
 
 app.use(express.json());
 
 swaggerDocs.register(app);
 
-
-// RUTAS DE AUTENTICACIÓN - NOEMÍ //
+// RUTAS DE AUTENTICACIÓN - NOEMÍ
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/usuarios', usuariosRoutes);
-
 
 // RUTAS DE PRODUCTOS - KATY
 app.use('/api/v1/productos', productosRoutes);
 
+// RUTAS DE PEDIDOS - MATÍAS
+app.use('/api/v1/pedidos', pedidosRoutes);
 
-// RUTA DE SALUDO //
-
+// RUTA PARA COMPROBAR EL SERVIDOR
 app.get('/api/saludo', (req, res) => {
     return res.status(200).json({
         mensaje: 'Hola desde el backend de Sonido Vivo',
@@ -35,11 +34,7 @@ app.get('/api/saludo', (req, res) => {
     });
 });
 
-
-// ==========================================
 // INICIAR SERVIDOR
-// ==========================================
-
 app.listen(PORT, '0.0.0.0', () => {
     console.log(
         `Servidor de Sonido Vivo funcionando en el puerto ${PORT}`

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Sonido Vivo API",
-    "description": "Documentación de la API REST de Sonido Vivo. Incluye autenticación, gestión de usuarios, productos, catálogo, inventario y ofertas. El módulo de pedidos se encuentra pendiente de integración.",
+    "description": "Documentación de la API REST de Sonido Vivo. Incluye autenticación JWT, gestión de usuarios, productos, catálogo, inventario, ofertas y gestión de pedidos. El módulo de pedidos permite registrar compras, consultar pedidos y actualizar sus estados.",
     "version": "1.0.0"
   },
   "servers": [
@@ -23,6 +23,10 @@
     {
       "name": "Productos",
       "description": "Gestión del catálogo, inventario y ofertas."
+    },
+    {
+      "name": "Pedidos",
+      "description": "Registro, consulta y actualización de pedidos."
     }
   ],
   "paths": {
@@ -1639,9 +1643,295 @@
           }
         }
       }
+    },
+
+  "/api/v1/pedidos": {
+  "post": {
+    "tags": ["Pedidos"],
+    "summary": "Registrar un pedido",
+    "description": "Permite a un cliente autenticado registrar un pedido. El precio se obtiene desde PostgreSQL y el stock se descuenta mediante una transacción.",
+    "operationId": "crearPedido",
+    "security": [{ "BearerAuth": [] }],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/CrearPedido"
+          },
+          "example": {
+            "productos": [
+              { "id": 1, "cantidad": 2 }
+            ],
+            "entrega": {
+              "tipo": "despacho",
+              "direccion": "Av. Providencia 123",
+              "comuna": "Providencia",
+              "region": "Metropolitana"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Pedido registrado correctamente",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CrearPedidoRespuesta"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Datos del pedido inválidos",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "401": {
+        "description": "No autenticado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "404": {
+        "description": "Producto no encontrado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "409": {
+        "description": "Producto no disponible o stock insuficiente",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "500": {
+        "description": "Error interno",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      }
     }
   },
-  "components": {
+  "get": {
+    "tags": ["Pedidos"],
+    "summary": "Listar pedidos",
+    "description": "Los clientes consultan sus propios pedidos. Los vendedores y administradores pueden consultar todos.",
+    "operationId": "listarPedidos",
+    "security": [{ "BearerAuth": [] }],
+    "responses": {
+      "200": {
+        "description": "Lista de pedidos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PedidoListado"
+              }
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "No autenticado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "403": {
+        "description": "Sin permisos",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "500": {
+        "description": "Error interno",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      }
+    }
+  }
+},
+"/api/v1/pedidos/{id}": {
+  "get": {
+    "tags": ["Pedidos"],
+    "summary": "Consultar pedido por ID",
+    "operationId": "obtenerPedidoPorId",
+    "security": [{ "BearerAuth": [] }],
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Pedido encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PedidoRespuesta"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Identificador inválido",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "401": {
+        "description": "No autenticado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "403": {
+        "description": "Sin permisos",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "404": {
+        "description": "Pedido no encontrado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "500": {
+        "description": "Error interno",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      }
+    }
+  }
+},
+"/api/v1/pedidos/{id}/estado": {
+  "patch": {
+    "tags": ["Pedidos"],
+    "summary": "Actualizar estado del pedido",
+    "description": "Permite a vendedores y administradores actualizar el estado de un pedido.",
+    "operationId": "actualizarEstadoPedido",
+    "security": [{ "BearerAuth": [] }],
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ActualizarEstadoPedido"
+          },
+          "example": {
+            "estado": "Enviado"
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Estado actualizado correctamente",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ActualizarEstadoRespuesta"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "ID o estado inválido",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "401": {
+        "description": "No autenticado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "403": {
+        "description": "Sin permisos",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "404": {
+        "description": "Pedido no encontrado",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      },
+      "500": {
+        "description": "Error interno",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Mensaje" }
+          }
+        }
+      }
+    }
+  }
+
+  }
+},
+"components": {
     "securitySchemes": {
       "BearerAuth": {
         "type": "http",
@@ -1651,6 +1941,271 @@
       }
     },
     "schemas": {
+
+"CrearPedido": {
+  "type": "object",
+  "required": ["productos", "entrega"],
+  "properties": {
+    "productos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "cantidad"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cantidad": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "entrega": {
+      "type": "object",
+      "required": ["tipo"],
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": ["retiro", "despacho"]
+        },
+        "direccion": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "comuna": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    }
+  }
+},
+"CrearPedidoRespuesta": {
+  "type": "object",
+  "properties": {
+    "mensaje": {
+      "type": "string",
+      "example": "Pedido registrado correctamente"
+    },
+    "pedido": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "codigo_pedido": {
+          "type": "string"
+        },
+        "fecha": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "estado": {
+          "type": "string"
+        },
+        "entrega": {
+          "$ref": "#/components/schemas/EntregaPedido"
+        },
+        "productos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id_producto": {
+                "type": "integer"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "sku": {
+                "type": "string",
+                "nullable": true
+              },
+              "cantidad": {
+                "type": "integer"
+              },
+              "precio_unitario_clp": {
+                "type": "number"
+              },
+              "subtotal_clp": {
+                "type": "number"
+              },
+              "stock_restante": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "totalProductos": {
+          "type": "number"
+        }
+      }
+    }
+  }
+},
+"PedidoListado": {
+  "type": "object",
+  "properties": {
+    "id_pedido": {
+      "type": "integer"
+    },
+    "id_usuario": {
+      "type": "integer"
+    },
+    "codigo_pedido": {
+      "type": "string"
+    },
+    "fecha_pedido": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "estado": {
+      "type": "string"
+    },
+    "tipo_entrega": {
+      "type": "string",
+      "enum": ["retiro", "despacho"]
+    },
+    "direccion_entrega": {
+      "type": "string",
+      "nullable": true
+    },
+    "comuna_entrega": {
+      "type": "string",
+      "nullable": true
+    },
+    "region_entrega": {
+      "type": "string",
+      "nullable": true
+    },
+    "total_clp": {
+      "type": "number"
+    }
+  }
+},
+"EntregaPedido": {
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": ["retiro", "despacho"]
+    },
+    "direccion": {
+      "type": "string",
+      "nullable": true
+    },
+    "comuna": {
+      "type": "string",
+      "nullable": true
+    },
+    "region": {
+      "type": "string",
+      "nullable": true
+    }
+  }
+},
+"PedidoRespuesta": {
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "codigo_pedido": {
+      "type": "string"
+    },
+    "fecha": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "estado": {
+      "type": "string"
+    },
+    "entrega": {
+      "$ref": "#/components/schemas/EntregaPedido"
+    },
+    "productos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "cantidad": {
+            "type": "integer"
+          },
+          "precio": {
+            "type": "number"
+          },
+          "subtotal": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "totalProductos": {
+      "type": "number"
+    }
+  }
+},
+"ActualizarEstadoPedido": {
+  "type": "object",
+  "required": ["estado"],
+  "properties": {
+    "estado": {
+      "type": "string",
+      "enum": [
+        "Pendiente",
+        "En preparación",
+        "Enviado",
+        "Entregado",
+        "Cancelado"
+      ]
+    }
+  }
+},
+"ActualizarEstadoRespuesta": {
+  "type": "object",
+  "properties": {
+    "mensaje": {
+      "type": "string",
+      "example": "Estado actualizado correctamente"
+    },
+    "pedido": {
+      "type": "object",
+      "properties": {
+        "id_pedido": {
+          "type": "integer"
+        },
+        "codigo_pedido": {
+          "type": "string"
+        },
+        "estado": {
+          "type": "string"
+        },
+        "id_estado_pedido": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+},
+
       "Mensaje": {
         "type": "object",
         "required": [
