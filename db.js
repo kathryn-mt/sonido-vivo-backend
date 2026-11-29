@@ -16,7 +16,8 @@ const pool = new Pool({
       path.resolve(__dirname, process.env.DB_SSL_CA || './global-bundle.pem'),
       'utf8'
     ),
-    rejectUnauthorized: true
+    rejectUnauthorized: true,
+    servername: process.env.DB_SSL_SERVERNAME || process.env.DB_HOST
   },
   connectionTimeoutMillis: 5000
 });
