@@ -8,7 +8,9 @@ const swaggerDocs = require('./docs/swagger');
 
 // Crear servidor Express
 const app = express();
-const PORT = 3000;
+require('dotenv').config();
+
+const PORT = Number(process.env.PORT) || 3000;
 
 // CONFIGURACIÓN DEL SERVIDOR
 

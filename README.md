@@ -1,123 +1,264 @@
-cd ~/sonido-vivo-backend
+# Sonido Vivo - Backend
 
-python3 - <<'PY'
-from pathlib import Path
+API REST del proyecto **Sonido Vivo**, desarrollada con Node.js, Express y PostgreSQL.
 
-ruta = Path("README.md")
-codigo = ruta.read_text()
+El backend centraliza los servicios de autenticación, administración de usuarios, gestión de productos y procesamiento de pedidos.
 
-def reemplazar(anterior, nuevo):
-    global codigo
-    if codigo.count(anterior) != 1:
-        raise SystemExit("Texto no encontrado o duplicado. No se guardaron cambios.")
-    codigo = codigo.replace(anterior, nuevo, 1)
+## 1. Tecnologías utilizadas
 
-reemplazar(
-    "Contrato OpenAPI de autenticación y usuarios",
-    "Contrato OpenAPI de autenticación, usuarios y productos"
-)
+- Node.js
+- Express 5
+- PostgreSQL
+- pg (node-postgres)
+- JSON Web Token (JWT)
+- bcrypt
+- Swagger / OpenAPI 3.0.3
+- Node.js Test Runner
 
-reemplazar(
-    """Los endpoints de productos existen en la API, pero aún no están incluidos en
-esta documentación. Los endpoints de pedidos tampoco se documentan aquí.
-OpenAPI está organizado para que se puedan agregar después nuevos tags y
-paths en `docs/openapi.json`.""",
-    """- Productos: listado, consulta por ID, registro, modificación y eliminación.
-  Incluye validaciones, ofertas, inventario y permisos por roles.
+## 2. Arquitectura del proyecto
 
-OpenAPI permite incorporar nuevos módulos mediante tags y paths
-en `docs/openapi.json`."""
-)
+El backend utiliza una organización por módulos:
 
-reemplazar(
-    "## Frontend",
-    """| Productos | GET | `/api/v1/productos` | Público |
-| Productos | GET | `/api/v1/productos/{id}` | Público |
-| Productos | POST | `/api/v1/productos` | JWT, VENDEDOR o ADMINISTRADOR |
-| Productos | PUT | `/api/v1/productos/{id}` | JWT, VENDEDOR o ADMINISTRADOR |
-| Productos | DELETE | `/api/v1/productos/{id}` | JWT, ADMINISTRADOR |
+| Carpeta o archivo | Responsabilidad |
+|---|---|
+| controllers/ | Controladores de las solicitudes HTTP |
+| routes/ | Definición de endpoints |
+| services/ | Lógica de negocio de pedidos |
+| middlewares/ | Autenticación y autorización |
+| utils/ | Validaciones |
+| docs/ | Documentación OpenAPI y Swagger |
+| tests/ | Pruebas automatizadas |
+| documentacion/ | Modelo entidad-relación |
+| db.js | Conexión con PostgreSQL |
+| server.js | Configuración e inicio de Express |
 
-## Frontend"""
-)
+## 3. Instalación
 
-reemplazar(
-    "## Estado general",
-    """| Modificar productos | Listo | Actualización de productos en PostgreSQL. |
-| Eliminar productos | Listo | Operación exclusiva del administrador. |
-| Ofertas y descuentos | Listo | Precio actual y precio anterior almacenados en PostgreSQL. |
-| Swagger de productos | Listo | Cinco operaciones documentadas y verificadas. |
-| Validaciones de productos | Listo | Validación de campos, precios, stock y categorías. |
-| Testing de productos | Listo | 19 pruebas automatizadas aprobadas. |
+Requisitos:
+- Node.js
+- npm
+- PostgreSQL accesible desde el servidor
 
-## Estado general"""
-)
-
-if "## Módulo de productos - Kathryn Mora" in codigo:
-    raise SystemExit("El modulo ya esta documentado.")
-
-codigo += """
-
-## Módulo de productos - Kathryn Mora
-
-### Funcionalidades
-
-- CRUD de productos mediante Express y PostgreSQL.
-- Consulta pública del catálogo.
-- Gestión de productos e inventario por vendedores y administradores.
-- Eliminación exclusiva del administrador.
-- Validaciones de campos obligatorios y longitud de textos.
-- Control de códigos SKU duplicados.
-- Validación de categorías existentes.
-- Precios positivos expresados en pesos chilenos.
-- Stock entero no negativo.
-- Precio anterior opcional y superior al precio actual.
-- Manejo de errores HTTP 400, 401, 403, 404, 409 y 503.
-
-### Archivos principales
-
-- `controllers/productos.controller.js`
-- `routes/productos.routes.js`
-- `docs/openapi.json`
-- `tests/productos.test.js`
-- `database/migrations/20261121_productos_ofertas_catalogo.sql`
-
-### Migración de productos y ofertas
-
-Antes de ejecutar la versión actualizada del backend, aplicar la migración
-sobre una base de datos que ya tenga el esquema principal de Sonido Vivo.
-
-La migración incorpora el campo de precio anterior, su restricción
-de validación y los datos iniciales del catálogo y categorías.
-
-Archivo:
-
-`database/migrations/20261121_productos_ofertas_catalogo.sql`
-
-Ejecutar desde la raíz del backend, con la conexión configurada en `.env`:
+Clonar el repositorio:
 
 ```bash
-node - <<'JS'
-const fs = require('node:fs');
-const pool = require('./db');
+git clone https://github.com/kathryn-mt/sonido-vivo-backend.git
+cd sonido-vivo-backend
+```
 
-async function aplicarMigracion() {
-    try {
-        const sql = fs.readFileSync(
-            'database/migrations/20261121_productos_ofertas_catalogo.sql',
-            'utf8'
-        );
+Instalar dependencias:
 
-        await pool.query(sql);
-        console.log('Migracion aplicada correctamente');
+```bash
+npm ci
+```
 
-    } catch (error) {
-        console.error(error.message);
-        process.exitCode = 1;
+## 4. Variables de entorno
 
-    } finally {
-        await pool.end();
-    }
-}
+Crear el archivo de configuración:
 
-aplicarMigracion();
-JS
+```bash
+cp .env.example .env
+```
+
+Configurar las siguientes variables:
+
+| Variable | Descripción |
+|---|---|
+| PORT | Puerto del servidor |
+| DB_HOST | Endpoint de PostgreSQL |
+| DB_PORT | Puerto de PostgreSQL |
+| DB_NAME | Nombre de la base de datos |
+| DB_USER | Usuario de PostgreSQL |
+| DB_PASSWORD | Contraseña de PostgreSQL |
+| DB_SSL_CA | Ruta del certificado SSL |
+
+El archivo `.env` contiene información privada y no debe subirse a GitHub.
+
+El repositorio incluye `.env.example` como plantilla de configuración.
+
+## 5. Conexión con PostgreSQL
+
+La conexión se implementa mediante `pg` y un pool de conexiones.
+
+Archivo principal:
+
+`db.js`
+
+La configuración utiliza las variables de entorno y el certificado de la autoridad certificadora de AWS.
+
+Se habilita la validación del certificado mediante `rejectUnauthorized: true`.
+
+## 6. Ejecución del servidor
+
+Iniciar el backend:
+
+```bash
+npm start
+```
+
+El servidor utiliza el puerto configurado mediante `PORT`, con 3000 como valor predeterminado.
+
+La aplicación escucha en `0.0.0.0` para permitir conexiones a través de la red.
+
+Ruta de comprobación:
+
+`GET /api/saludo`
+
+## 7. Módulos del sistema
+
+### 7.1 Autenticación y usuarios
+
+Responsable: Noemí.
+
+Incluye:
+- Registro e inicio de sesión.
+- Autenticación mediante JWT.
+- Inicio de sesión para personal.
+- Cambio de contraseña.
+- Consulta de perfil.
+- Administración y gestión de usuarios.
+- Reactivación de cuentas.
+- Validación de permisos mediante middleware.
+
+Las contraseñas se gestionan mediante bcrypt.
+
+### 7.2 Productos
+
+Responsable: Katy.
+
+Incluye:
+- Consulta del catálogo.
+- Consulta de productos por ID.
+- Registro de productos.
+- Modificación de productos.
+- Eliminación de productos.
+- Validaciones de datos e inventario.
+- Gestión de precios y ofertas.
+- Control de permisos según rol.
+
+### 7.3 Pedidos
+
+Responsable: Matías.
+
+Archivos principales:
+
+- `controllers/pedidos.controller.js`
+- `routes/pedidos.routes.js`
+- `services/pedidos.service.js`
+- `utils/pedidos.validation.js`
+- `tests/pedidos.test.js`
+
+Funcionalidades:
+
+- Creación de pedidos por clientes autenticados.
+- Consulta de pedidos.
+- Consulta de pedidos por identificador.
+- Actualización del estado por vendedores y administradores.
+- Validación de productos y cantidades.
+- Verificación de disponibilidad de stock.
+- Cálculo de subtotales y total del pedido.
+- Registro de detalles históricos de productos.
+- Descuento de inventario.
+- Control transaccional mediante BEGIN, COMMIT y ROLLBACK.
+
+**Control de stock insuficiente:**
+
+Cuando un producto no tiene existencias suficientes para completar el pedido, la API responde con HTTP 409 Conflict.
+
+La creación del pedido utiliza transacciones para evitar guardar operaciones incompletas.
+
+## 8. Endpoints de la API
+
+Base de rutas: `/api/v1`
+
+| Módulo | Método | Endpoint |
+|---|---|---|
+| Autenticación | POST | /auth/registro |
+| Autenticación | POST | /auth/login |
+| Autenticación | POST | /auth/login-personal |
+| Autenticación | PATCH | /auth/cambiar-password |
+| Autenticación | GET | /auth/perfil |
+| Autenticación | GET | /auth/administracion |
+| Usuarios | GET | /usuarios |
+| Usuarios | POST | /usuarios |
+| Usuarios | GET | /usuarios/{id} |
+| Usuarios | PUT | /usuarios/{id} |
+| Usuarios | DELETE | /usuarios/{id} |
+| Usuarios | PATCH | /usuarios/{id}/reactivar |
+| Productos | GET | /productos |
+| Productos | POST | /productos |
+| Productos | GET | /productos/{id} |
+| Productos | PUT | /productos/{id} |
+| Productos | DELETE | /productos/{id} |
+| Pedidos | POST | /pedidos |
+| Pedidos | GET | /pedidos |
+| Pedidos | GET | /pedidos/{id} |
+| Pedidos | PATCH | /pedidos/{id}/estado |
+
+Las operaciones protegidas requieren autenticación y los permisos correspondientes al rol del usuario.
+
+## 9. Documentación Swagger
+
+La documentación interactiva utiliza Swagger UI y el contrato OpenAPI 3.0.3.
+
+Con el servidor iniciado, acceder a:
+
+`http://localhost:3000/api/docs`
+
+Archivo de especificación:
+
+`docs/openapi.json`
+
+## 10. Modelo entidad-relación
+
+El modelo de datos se encuentra en:
+
+`documentacion/modelo_entidad_relacion.md`
+
+Incluye las entidades y relaciones de:
+
+- Roles y usuarios.
+- Regiones y comunas.
+- Marcas y modelos.
+- Categorías y productos.
+- Tipos y estados de entrega.
+- Pedidos y detalles de pedidos.
+
+El diagrama está desarrollado utilizando Mermaid ER Diagram.
+
+## 11. Pruebas automatizadas
+
+Ejecutar todas las pruebas:
+
+```bash
+npm test
+```
+
+Las pruebas utilizan el ejecutor integrado de Node.js.
+
+Se verifican funcionalidades de autenticación, usuarios, productos, pedidos y documentación Swagger.
+
+Resultado de referencia del equipo: 74 pruebas aprobadas.
+
+## 12. Seguridad
+
+- Autenticación mediante JWT.
+- Contraseñas protegidas mediante bcrypt.
+- Autorización basada en roles.
+- Validación de datos de entrada.
+- Variables de entorno para credenciales.
+- Conexión PostgreSQL con validación SSL.
+- Manejo de errores HTTP.
+- Protección de información sensible.
+
+## 13. Repositorio
+
+Backend:
+
+https://github.com/kathryn-mt/sonido-vivo-backend
+
+Frontend:
+
+https://github.com/kathryn-mt/Sonido-Vivo-Proyecto
+
+Los enlaces de acceso público a las aplicaciones desplegadas se incorporarán cuando se complete y verifique el despliegue.
