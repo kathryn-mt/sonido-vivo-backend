@@ -199,7 +199,7 @@ async function actualizarEstadoPedido(req, res) {
 
     // Obtener datos de la solicitud
     const idPedido = Number(req.params.id);
-    const estado = req.body.estado;
+    const estado = req.body && req.body.estado;
     const rolUsuario = req.usuario.rol;
 
     // Permitir actualización solo a vendedores y administradores

@@ -444,7 +444,8 @@ test(
 
         const conexion = simularConexion(t, [
             { rows: [] }, // BEGIN
-            { rows: [producto] }
+            { rows: [producto] },
+            { rows: [] } // ROLLBACK
         ]);
 
         const datos = crearPedidoValido();
@@ -683,7 +684,44 @@ test(
 );
 
 // ==========================================
-// TEST 10: ERROR EN TRANSACCIÓN
+// TEST 10: PATCH SIN CUERPO
+// ==========================================
+
+test(
+    'PATCH sin cuerpo devuelve 400 y no abre una transacción',
+    async function (t) {
+
+        simularConsultasPool(t, [
+            { rows: [crearFilaUsuario('ADMINISTRADOR')] }
+        ]);
+
+        const conexion = t.mock.method(
+            pool,
+            'connect',
+            async function () {
+                throw new Error(
+                    'No debería abrir una conexión'
+                );
+            }
+        );
+
+        const respuesta = await peticion(
+            'PATCH',
+            '/100/estado',
+            null,
+            'ADMINISTRADOR'
+        );
+
+        const resultado = await respuesta.json();
+
+        assert.equal(respuesta.status, 400);
+        assert.match(resultado.mensaje, /estado/i);
+        assert.equal(conexion.mock.callCount(), 0);
+    }
+);
+
+// ==========================================
+// TEST 11: ERROR EN TRANSACCIÓN
 // ==========================================
 
 test(
