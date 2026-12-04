@@ -5,7 +5,7 @@ const usuariosRoutes = require('./routes/usuarios.routes');
 const productosRoutes = require('./routes/productos.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
 const swaggerDocs = require('./docs/swagger');
-
+const pagosRoutes = require('./routes/pagos.routes');
 // Crear servidor Express
 const app = express();
 require('dotenv').config();
@@ -27,6 +27,7 @@ app.use('/api/v1/productos', productosRoutes);
 
 // RUTAS DE PEDIDOS - MATÍAS
 app.use('/api/v1/pedidos', pedidosRoutes);
+app.use('/api/v1/pagos', pagosRoutes);
 
 // RUTA PARA COMPROBAR EL SERVIDOR
 app.get('/api/saludo', (req, res) => {
@@ -36,9 +37,19 @@ app.get('/api/saludo', (req, res) => {
     });
 });
 
+// ==========================================
 // INICIAR SERVIDOR
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(
-        `Servidor de Sonido Vivo funcionando en el puerto ${PORT}`
-    );
-});
+// ==========================================
+
+// Iniciar el servidor solo cuando se ejecuta
+// directamente con node server.js.
+if (require.main === module) {
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(
+            `Servidor de Sonido Vivo funcionando en el puerto ${PORT}`
+        );
+    });
+}
+
+// Exportar Express para pruebas automatizadas.
+module.exports = app;
