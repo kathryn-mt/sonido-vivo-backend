@@ -1,6 +1,7 @@
 
 const ESTADOS_PERMITIDOS = [
     'Pendiente',
+    'Confirmado',
     'En preparación',
     'Enviado',
     'Entregado',

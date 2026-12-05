@@ -119,7 +119,7 @@ async function crearPago(req, res) {
             `SELECT correo
              FROM public.usuarios
              WHERE id_usuario = $1
-               AND activo = true`,
+               AND activo = 1`,
             [req.usuario.id]
         );
 

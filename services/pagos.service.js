@@ -185,6 +185,7 @@ async function obtenerCheckoutExistente(idPedido) {
 // 6. REGISTRAR ACREDITACIÓN VERIFICADA
 // ==========================================
 
+
 async function registrarPagoVerificado(idPedido, orden, pedido) {
     if (
         !Number.isSafeInteger(idPedido) ||
@@ -195,18 +196,11 @@ async function registrarPagoVerificado(idPedido, orden, pedido) {
         throw crearError('Pedido inválido', 400);
     }
 
-    // Consultar el registro persistente.
-    const pago = await obtenerPagoPorPedido(idPedido);
-
-    if (!pago || !pago.mp_order_id) {
-        throw crearError('No existe una orden registrada', 404);
-    }
-
-    // Comprobar identidad, referencia e importes.
+    // Validar identidad, referencia e importes.
     const validacion = validarOrdenMercadoPago(
         orden,
         pedido,
-        pago
+        await obtenerPagoPorPedido(idPedido)
     );
 
     if (!validacion.valida) {
@@ -216,68 +210,127 @@ async function registrarPagoVerificado(idPedido, orden, pedido) {
         );
     }
 
-    // Nunca aprobar un pago sin acreditación.
     if (validacion.estadoPago !== 'aprobado') {
+        const pagoPendiente = await obtenerPagoPorPedido(idPedido);
+
         return {
             actualizado: false,
-            estado_pago: pago.estado_pago,
+            estado_pago: pagoPendiente.estado_pago,
             mensaje: 'La orden todavía no está acreditada'
         };
     }
 
-    // Actualización atómica e idempotente.
-    const resultado = await pool.query(
-        `UPDATE public.pagos_mercadopago
-         SET
-            estado_pago = 'aprobado',
-            fecha_confirmacion = COALESCE(
-                fecha_confirmacion,
-                NOW()
-            ),
-            fecha_actualizacion = NOW()
-         WHERE id_pedido = $1
-           AND mp_order_id = $2
-           AND monto_clp = $3
-           AND estado_pago = 'en_proceso'
-         RETURNING
-            id_pago,
-            id_pedido,
-            mp_order_id,
-            estado_pago,
-            fecha_confirmacion`,
-        [
-            idPedido,
-            String(orden.id),
-            pedido.totalProductos
-        ]
-    );
+    const cliente = await pool.connect();
+    let transaccionIniciada = false;
 
-    if (resultado.rows.length > 0) {
+    try {
+        await cliente.query('BEGIN');
+        transaccionIniciada = true;
+
+        // Bloquear el pago para evitar actualizaciones simultáneas.
+        const resultadoPago = await cliente.query(
+            `SELECT *
+             FROM public.pagos_mercadopago
+             WHERE id_pedido = $1
+             FOR UPDATE`,
+            [idPedido]
+        );
+
+        const pago = resultadoPago.rows[0];
+
+        if (
+            !pago ||
+            String(pago.mp_order_id) !== String(orden.id) ||
+            Number(pago.monto_clp) !== Number(pedido.totalProductos)
+        ) {
+            throw crearError('El pago no coincide con el pedido', 409);
+        }
+
+        if (pago.estado_pago === 'en_proceso') {
+            await cliente.query(
+                `UPDATE public.pagos_mercadopago
+                 SET estado_pago = 'aprobado',
+                     fecha_confirmacion = COALESCE(fecha_confirmacion, NOW()),
+                     fecha_actualizacion = NOW()
+                 WHERE id_pedido = $1`,
+                [idPedido]
+            );
+        } else if (pago.estado_pago !== 'aprobado') {
+            throw crearError(
+                'El estado actual no permite confirmar el pago',
+                409
+            );
+        }
+
+        // Bloquear el pedido.
+        const resultadoPedido = await cliente.query(
+            `SELECT estado
+             FROM public.pedidos
+             WHERE id_pedido = $1
+             FOR UPDATE`,
+            [idPedido]
+        );
+
+        if (resultadoPedido.rows.length === 0) {
+            throw crearError('Pedido no encontrado', 404);
+        }
+
+        const estadoActual = resultadoPedido.rows[0].estado;
+
+        if (estadoActual === 'Cancelado') {
+            throw crearError(
+                'No se puede confirmar un pedido cancelado',
+                409
+            );
+        }
+
+        // Confirmar solamente si todavía está pendiente.
+        // No retroceder pedidos que ya están en preparación o más avanzados.
+        if (estadoActual === 'Pendiente') {
+            const estadoConfirmado = await cliente.query(
+                `SELECT id_estado_pedido
+                 FROM public.estados_pedido
+                 WHERE nombre = 'Confirmado'`
+            );
+
+            if (estadoConfirmado.rows.length === 0) {
+                throw crearError('No existe el estado Confirmado');
+            }
+
+            await cliente.query(
+                `UPDATE public.pedidos
+                 SET estado = 'Confirmado',
+                     id_estado_pedido = $1
+                 WHERE id_pedido = $2`,
+                [
+                    estadoConfirmado.rows[0].id_estado_pedido,
+                    idPedido
+                ]
+            );
+        }
+
+        await cliente.query('COMMIT');
+        transaccionIniciada = false;
+
         return {
             actualizado: true,
-            ...resultado.rows[0]
-        };
-    }
-
-    // Una consulta repetida no debe generar otra aprobación.
-    const actual = await obtenerPagoPorPedido(idPedido);
-
-    if (
-        actual &&
-        actual.estado_pago === 'aprobado' &&
-        String(actual.mp_order_id) === String(orden.id)
-    ) {
-        return {
-            actualizado: false,
+            id_pedido: idPedido,
             estado_pago: 'aprobado',
-            mensaje: 'El pago ya estaba aprobado'
+            estado_pedido: estadoActual === 'Pendiente'
+                ? 'Confirmado'
+                : estadoActual
         };
-    }
 
-    throw crearError(
-        'El estado actual no permite confirmar el pago',
-        409
-    );
+    } catch (error) {
+        if (transaccionIniciada) {
+            await cliente.query('ROLLBACK');
+        }
+
+        throw error;
+
+    } finally {
+        cliente.release();
+    }
 }
 
 // ==========================================
