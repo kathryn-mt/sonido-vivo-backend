@@ -3,6 +3,7 @@ const express = require('express');
 const authRoutes = require('./routes/auth.routes');
 const usuariosRoutes = require('./routes/usuarios.routes');
 const productosRoutes = require('./routes/productos.routes');
+const categoriasRoutes = require('./routes/categorias.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
 const swaggerDocs = require('./docs/swagger');
 const pagosRoutes = require('./routes/pagos.routes');
@@ -24,6 +25,7 @@ app.use('/api/v1/usuarios', usuariosRoutes);
 
 // RUTAS DE PRODUCTOS - KATY
 app.use('/api/v1/productos', productosRoutes);
+app.use('/api/v1/categorias', categoriasRoutes);
 
 // RUTAS DE PEDIDOS - MATÍAS
 app.use('/api/v1/pedidos', pedidosRoutes);
