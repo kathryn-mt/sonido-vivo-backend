@@ -7,6 +7,7 @@ const categoriasRoutes = require('./routes/categorias.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
 const swaggerDocs = require('./docs/swagger');
 const pagosRoutes = require('./routes/pagos.routes');
+const reportesRoutes = require('./routes/reportes.routes');
 // Crear servidor Express
 const app = express();
 require('dotenv').config();
@@ -30,6 +31,7 @@ app.use('/api/v1/categorias', categoriasRoutes);
 // RUTAS DE PEDIDOS - MATÍAS
 app.use('/api/v1/pedidos', pedidosRoutes);
 app.use('/api/v1/pagos', pagosRoutes);
+app.use('/api/v1/reportes', reportesRoutes);
 
 // RUTA PARA COMPROBAR EL SERVIDOR
 app.get('/api/saludo', (req, res) => {
