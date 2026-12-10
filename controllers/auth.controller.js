@@ -340,7 +340,7 @@ async function iniciarSesion(req, res) {
 
         // COMPROBAR CUENTA ACTIVA
 
-        if (!usuario.activo) {
+        if (Number(usuario.activo) !== 1) {
             return res.status(401).json({
                 mensaje: 'Credenciales incorrectas'
             });
@@ -450,7 +450,7 @@ async function iniciarSesionPersonal(req, res) {
         // COMPROBAR QUE SEA PERSONAL AUTORIZADO
 
         if (
-            !usuario.activo ||
+            Number(usuario.activo) !== 1 ||
             !['VENDEDOR', 'ADMINISTRADOR'].includes(usuario.rol)
         ) {
             return res.status(401).json({
@@ -556,7 +556,7 @@ async function cambiarPassword(req, res) {
 
         const usuario = consultaUsuario.rows[0];
 
-        if (!usuario.activo) {
+        if (Number(usuario.activo) !== 1) {
             return res.status(401).json({
                 mensaje: 'La cuenta se encuentra desactivada'
             });
