@@ -23,6 +23,11 @@ const endpointsEsperados = {
     '/api/v1/pedidos/{id}': ['get'],
     '/api/v1/pedidos/{id}/estado': ['patch'],
 
+    '/api/v1/reportes/resumen': ['get'],
+    '/api/v1/reportes/ventas': ['get'],
+    '/api/v1/reportes/pagos': ['get'],
+    '/api/v1/reportes/ventas/productos': ['get'],
+
     '/api/v1/usuarios': ['get', 'post'],
     '/api/v1/usuarios/{id}': ['get', 'put', 'delete'],
     '/api/v1/usuarios/{id}/reactivar': ['patch']
@@ -87,6 +92,11 @@ const rutasPedidos = fs.readFileSync(
     'utf8'
 ).replace(/\r\n/g, '\n');
 
+const rutasReportes = fs.readFileSync(
+    require.resolve('../routes/reportes.routes'),
+    'utf8'
+).replace(/\r\n/g, '\n');
+
     for (const ruta of Object.keys(endpointsEsperados)) {
         const metodosDocumentados = Object.keys(openapi.paths[ruta])
             .filter(function(clave) {
@@ -104,6 +114,7 @@ const rutasPedidos = fs.readFileSync(
             const esProducto = ruta.startsWith('/api/v1/productos');
 
             const esPedido = ruta.startsWith('/api/v1/pedidos');
+            const esReporte = ruta.startsWith('/api/v1/reportes');
 
             let prefijo = '/api/v1/usuarios';
 
@@ -113,6 +124,8 @@ const rutasPedidos = fs.readFileSync(
                 prefijo = '/api/v1/productos';
             } else if (esPedido) {
                 prefijo = '/api/v1/pedidos';
+            } else if (esReporte) {
+                prefijo = '/api/v1/reportes';
             }
 
             let rutaExpress = ruta.slice(prefijo.length);
@@ -130,6 +143,8 @@ const rutasPedidos = fs.readFileSync(
                 fuenteRutas = rutasProductos;
             } else if (esPedido) {
                 fuenteRutas = rutasPedidos;
+            } else if (esReporte) {
+                fuenteRutas = rutasReportes;
             }
             const declaracion = "router." + metodo + "(\n    '" + rutaExpress + "'";
 

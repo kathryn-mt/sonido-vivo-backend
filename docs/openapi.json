@@ -27,6 +27,10 @@
     {
       "name": "Pedidos",
       "description": "Registro, consulta y actualización de pedidos."
+    },
+    {
+      "name": "Reportes",
+      "description": "Indicadores administrativos calculados desde usuarios, productos, pedidos y pagos confirmados."
     }
   ],
   "paths": {
@@ -1929,6 +1933,79 @@
     }
   }
 
+  },
+  "/api/v1/reportes/resumen": {
+    "get": {
+      "tags": ["Reportes"],
+      "summary": "Consultar resumen administrativo",
+      "description": "Solo ADMINISTRADOR. Las ventas se calculan exclusivamente desde pagos aprobados; pagos pendientes agrupa pendiente, creando y en_proceso.",
+      "operationId": "obtenerResumenReportes",
+      "security": [{ "BearerAuth": [] }],
+      "responses": {
+        "200": {
+          "description": "Resumen administrativo consultado correctamente.",
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReporteResumenRespuesta" }
+            }
+          }
+        },
+        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
+      }
+    }
+  },
+  "/api/v1/reportes/ventas": {
+    "get": {
+      "tags": ["Reportes"],
+      "summary": "Consultar ventas aprobadas por período",
+      "description": "Solo ADMINISTRADOR. El rango de fechas es inclusivo, se interpreta en America/Santiago y agrupa por fecha_confirmacion de pagos aprobados.",
+      "operationId": "obtenerVentasPorPeriodo",
+      "security": [{ "BearerAuth": [] }],
+      "parameters": [
+        { "name": "fecha_inicio", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+        { "name": "fecha_fin", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+        { "name": "agrupacion", "in": "query", "required": false, "schema": { "type": "string", "enum": ["dia", "mes"], "default": "dia" } }
+      ],
+      "responses": {
+        "200": { "description": "Serie de ventas consultada correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReporteVentasRespuesta" } } } },
+        "400": { "description": "Fechas inválidas, rango invertido o agrupación no permitida.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
+      }
+    }
+  },
+  "/api/v1/reportes/pagos": {
+    "get": {
+      "tags": ["Reportes"],
+      "summary": "Consultar cantidad de pagos por estado",
+      "description": "Solo ADMINISTRADOR. Devuelve los estados actuales almacenados en pagos_mercadopago.",
+      "operationId": "obtenerResumenPagos",
+      "security": [{ "BearerAuth": [] }],
+      "responses": {
+        "200": { "description": "Resumen de pagos consultado correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReportePagosRespuesta" } } } },
+        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
+      }
+    }
+  },
+  "/api/v1/reportes/ventas/productos": {
+    "get": {
+      "tags": ["Reportes"],
+      "summary": "Consultar los diez productos más vendidos",
+      "description": "Solo ADMINISTRADOR. Suma unidades y subtotales de detalles asociados a pedidos con pago aprobado.",
+      "operationId": "obtenerProductosMasVendidos",
+      "security": [{ "BearerAuth": [] }],
+      "responses": {
+        "200": { "description": "Productos más vendidos consultados correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReporteProductosRespuesta" } } } },
+        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
+        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
+      }
+    }
   }
 },
 "components": {
@@ -1941,6 +2018,90 @@
       }
     },
     "schemas": {
+
+      "ReporteResumenRespuesta": {
+        "type": "object",
+        "required": ["mensaje", "resumen"],
+        "properties": {
+          "mensaje": { "type": "string" },
+          "resumen": {
+            "type": "object",
+            "properties": {
+              "total_usuarios": { "type": "integer" },
+              "total_productos": { "type": "integer" },
+              "total_pedidos": { "type": "integer" },
+              "total_ventas_aprobadas_clp": { "type": "string", "description": "Suma exacta en CLP, serializada como texto para conservar precisión NUMERIC." },
+              "pedidos_pagados": { "type": "integer" },
+              "pagos_pendientes": { "type": "integer" },
+              "pagos_rechazados": { "type": "integer" },
+              "pagos_cancelados": { "type": "integer" },
+              "pagos_con_error": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "ReporteVentasRespuesta": {
+        "type": "object",
+        "required": ["mensaje", "filtros", "ventas"],
+        "properties": {
+          "mensaje": { "type": "string" },
+          "filtros": {
+            "type": "object",
+            "properties": {
+              "fecha_inicio": { "type": "string", "format": "date" },
+              "fecha_fin": { "type": "string", "format": "date" },
+              "agrupacion": { "type": "string", "enum": ["dia", "mes"] }
+            }
+          },
+          "ventas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "periodo": { "type": "string" },
+                "ventas_aprobadas_clp": { "type": "string" },
+                "pedidos_pagados": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "ReportePagosRespuesta": {
+        "type": "object",
+        "required": ["mensaje", "pagos"],
+        "properties": {
+          "mensaje": { "type": "string" },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "estado_pago": { "type": "string", "enum": ["pendiente", "creando", "en_proceso", "aprobado", "rechazado", "cancelado", "error"] },
+                "cantidad": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "ReporteProductosRespuesta": {
+        "type": "object",
+        "required": ["mensaje", "productos"],
+        "properties": {
+          "mensaje": { "type": "string" },
+          "productos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id_producto": { "type": "integer", "format": "int64" },
+                "nombre": { "type": "string" },
+                "unidades_vendidas": { "type": "integer" },
+                "ventas_aprobadas_clp": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
 
 "CrearPedido": {
   "type": "object",

@@ -46,6 +46,58 @@ test('exige una longitud valida para password', () => {
     assert.equal(validaciones.validarPassword('        '), false);
 });
 
+test('login personal autentica un administrador con RUN 111111111 válido', async (t) => {
+    const secretoAnterior = process.env.JWT_SECRET;
+    const secretoPrueba = 'secreto-temporal-login-personal';
+    const password = 'Temporal-Admin-2026';
+    const passwordHash = await bcrypt.hash(password, 4);
+    const consultas = [];
+
+    process.env.JWT_SECRET = secretoPrueba;
+    t.mock.method(pool, 'query', async function(sql, valores) {
+        consultas.push({ sql, valores });
+        return {
+            rows: [{
+                id: 1,
+                nombre: 'Administrador',
+                apellido: 'Prueba',
+                email: 'admin@example.com',
+                run: '111111111',
+                password_hash: passwordHash,
+                rol: 'ADMINISTRADOR',
+                activo: 1
+            }]
+        };
+    });
+
+    try {
+        const req = {
+            body: {
+                run: '111111111',
+                password
+            }
+        };
+        const res = crearRespuesta();
+
+        await authController.iniciarSesionPersonal(req, res);
+
+        assert.equal(validaciones.validarRun(req.body.run), '111111111');
+        assert.equal(res.codigo, 200);
+        assert.equal(res.cuerpo.usuario.rol, 'ADMINISTRADOR');
+        assert.equal(typeof res.cuerpo.token, 'string');
+        assert.ok(res.cuerpo.token.length > 0);
+        assert.equal('password_hash' in res.cuerpo.usuario, false);
+        assert.deepEqual(consultas[0].valores, ['111111111']);
+        assert.equal(consultas[0].sql.includes('WHERE UPPER(u.run) = $1'), true);
+    } finally {
+        if (secretoAnterior === undefined) {
+            delete process.env.JWT_SECRET;
+        } else {
+            process.env.JWT_SECRET = secretoAnterior;
+        }
+    }
+});
+
 test('rechaza creacion de vendedores sin autenticacion', () => {
     const req = {
         headers: {}

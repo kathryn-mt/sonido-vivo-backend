@@ -295,6 +295,7 @@ async function registrarPagoVerificado(idPedido, orden, pedido) {
 
             if (estadoConfirmado.rows.length === 0) {
                 throw crearError('No existe el estado Confirmado');
+
             }
 
             await cliente.query(
@@ -306,7 +307,26 @@ async function registrarPagoVerificado(idPedido, orden, pedido) {
                     estadoConfirmado.rows[0].id_estado_pedido,
                     idPedido
                 ]
+
             );
+
+            // Registrar una sola transición en el historial.
+            await cliente.query(
+                `INSERT INTO public.historial_estados_pedido (
+                    id_pedido,
+                    estado_anterior,
+                    estado_nuevo,
+                    id_usuario_responsable
+                )
+                VALUES ($1, $2, $3, $4)`,
+                [
+                    idPedido,
+                    estadoActual,
+                    'Confirmado',
+                    null
+                ]
+            );
+
         }
 
         await cliente.query('COMMIT');
