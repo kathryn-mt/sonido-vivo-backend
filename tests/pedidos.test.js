@@ -593,11 +593,24 @@ test(
             { rows: [crearFilaUsuario('ADMINISTRADOR')] }
         ]);
 
-        const conexion = simularConexion(t, [
+                const conexion = simularConexion(t, [
             { rows: [] }, // BEGIN
 
-            { rows: [{ id_estado_pedido: 2 }] },
+            // SELECT del estado actual del pedido
+            {
+                rows: [
+                    { estado: 'Confirmado' }
+                ]
+            },
 
+            // Obtener ID del nuevo estado
+            {
+                rows: [
+                    { id_estado_pedido: 2 }
+                ]
+            },
+
+            // UPDATE del pedido
             {
                 rows: [
                     {
@@ -609,8 +622,9 @@ test(
                 ]
             },
 
-            { rows: [] } // COMMIT
-        ]);
+            { rows: [] }, // INSERT historial
+            { rows: [] }  // COMMIT
+        ]);   
 
         const respuesta = await peticion(
             'PATCH',

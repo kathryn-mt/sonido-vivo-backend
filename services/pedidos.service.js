@@ -669,7 +669,7 @@ async function obtenerPedidoPorId(
 // 4. ACTUALIZAR ESTADO DEL PEDIDO
 // ==========================================
 
-async function actualizarEstadoPedido(idPedido, estado) {
+async function actualizarEstadoPedido(idPedido, estado, idUsuarioResponsable) {
 
     if (!Number.isSafeInteger(idPedido) || idPedido <= 0) {
         throw crearError('ID de pedido no válido', 400);
@@ -688,6 +688,53 @@ async function actualizarEstadoPedido(idPedido, estado) {
     try {
         await cliente.query('BEGIN');
         transaccionIniciada = true;
+
+        // Consultar y bloquear el pedido actual.
+        const pedidoActual = await cliente.query(
+            `SELECT estado
+             FROM public.pedidos
+             WHERE id_pedido = $1
+             FOR UPDATE`,
+            [idPedido]
+        );
+
+        if (pedidoActual.rows.length === 0) {
+            throw crearError('Pedido no encontrado', 404);
+        }
+
+        const estadoAnterior = pedidoActual.rows[0].estado;
+
+        // Evitar cambios repetidos.
+        if (estadoAnterior === estado) {
+            throw crearError(
+                'El pedido ya tiene ese estado',
+                409
+            );
+        }
+
+        // Transiciones permitidas del ciclo de pedidos.
+        const transicionesPermitidas = {
+            'Pendiente': ['Cancelado'],
+            'Confirmado': ['En preparación', 'Cancelado'],
+            'En preparación': ['Enviado', 'Cancelado'],
+            'Enviado': ['Entregado'],
+            'Entregado': [],
+            'Cancelado': []
+        };
+
+        const siguientesEstados =
+            transicionesPermitidas[estadoAnterior];
+
+        if (
+            !siguientesEstados ||
+            !siguientesEstados.includes(estado)
+        ) {
+            throw crearError(
+                `No se permite cambiar de ${estadoAnterior} a ${estado}`,
+                409
+            );
+        }
+
 
         const idEstado = await obtenerIdEstado(
             cliente,
@@ -715,6 +762,24 @@ async function actualizarEstadoPedido(idPedido, estado) {
         if (resultado.rows.length === 0) {
             throw crearError('Pedido no encontrado', 404);
         }
+
+        // Registrar el cambio de estado en el historial.
+        await cliente.query(
+            `INSERT INTO public.historial_estados_pedido (
+                id_pedido,
+                estado_anterior,
+                estado_nuevo,
+                id_usuario_responsable
+            )
+            VALUES ($1, $2, $3, $4)`,
+            [
+                idPedido,
+                estadoAnterior,
+                estado,
+                idUsuarioResponsable
+            ]
+        );
+
 
         await cliente.query('COMMIT');
         transaccionIniciada = false;

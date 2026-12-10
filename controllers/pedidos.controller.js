@@ -223,7 +223,8 @@ async function actualizarEstadoPedido(req, res) {
         // Actualizar estado en PostgreSQL
         const pedido = await pedidosService.actualizarEstadoPedido(
             idPedido,
-            estado
+            estado,
+            Number(req.usuario.id)
         );
 
         return res.status(200).json({
@@ -233,7 +234,7 @@ async function actualizarEstadoPedido(req, res) {
 
     } catch (error) {
 
-        if (error.status === 400 || error.status === 404) {
+        if ([400, 404, 409].includes(error.status)) {
             return res.status(error.status).json({
                 mensaje: error.message
             });
