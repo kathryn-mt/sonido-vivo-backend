@@ -1648,367 +1648,626 @@
         }
       }
     },
-
-  "/api/v1/pedidos": {
-  "post": {
-    "tags": ["Pedidos"],
-    "summary": "Registrar un pedido",
-    "description": "Permite a un cliente autenticado registrar un pedido. El precio se obtiene desde PostgreSQL y el stock se descuenta mediante una transacción.",
-    "operationId": "crearPedido",
-    "security": [{ "BearerAuth": [] }],
-    "requestBody": {
-      "required": true,
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/CrearPedido"
+    "/api/v1/pedidos": {
+      "post": {
+        "tags": [
+          "Pedidos"
+        ],
+        "summary": "Registrar un pedido",
+        "description": "Permite a un cliente autenticado registrar un pedido. El precio se obtiene desde PostgreSQL y el stock se descuenta mediante una transacción.",
+        "operationId": "crearPedido",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPedido"
+              },
+              "example": {
+                "productos": [
+                  {
+                    "id": 1,
+                    "cantidad": 2
+                  }
+                ],
+                "entrega": {
+                  "tipo": "despacho",
+                  "direccion": "Av. Providencia 123",
+                  "comuna": "Providencia",
+                  "region": "Metropolitana"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pedido registrado correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrearPedidoRespuesta"
+                }
+              }
+            }
           },
-          "example": {
-            "productos": [
-              { "id": 1, "cantidad": 2 }
-            ],
-            "entrega": {
-              "tipo": "despacho",
-              "direccion": "Av. Providencia 123",
-              "comuna": "Providencia",
-              "region": "Metropolitana"
+          "400": {
+            "description": "Datos del pedido inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
             }
-          }
-        }
-      }
-    },
-    "responses": {
-      "201": {
-        "description": "Pedido registrado correctamente",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CrearPedidoRespuesta"
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
             }
-          }
-        }
-      },
-      "400": {
-        "description": "Datos del pedido inválidos",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "401": {
-        "description": "No autenticado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "404": {
-        "description": "Producto no encontrado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "409": {
-        "description": "Producto no disponible o stock insuficiente",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "500": {
-        "description": "Error interno",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      }
-    }
-  },
-  "get": {
-    "tags": ["Pedidos"],
-    "summary": "Listar pedidos",
-    "description": "Los clientes consultan sus propios pedidos. Los vendedores y administradores pueden consultar todos.",
-    "operationId": "listarPedidos",
-    "security": [{ "BearerAuth": [] }],
-    "responses": {
-      "200": {
-        "description": "Lista de pedidos",
-        "content": {
-          "application/json": {
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/PedidoListado"
+          },
+          "404": {
+            "description": "Producto no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Producto no disponible o stock insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
               }
             }
           }
         }
       },
-      "401": {
-        "description": "No autenticado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
+      "get": {
+        "tags": [
+          "Pedidos"
+        ],
+        "summary": "Listar pedidos",
+        "description": "Los clientes consultan sus propios pedidos. Los vendedores y administradores pueden consultar todos.",
+        "operationId": "listarPedidos",
+        "security": [
+          {
+            "BearerAuth": []
           }
-        }
-      },
-      "403": {
-        "description": "Sin permisos",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "500": {
-        "description": "Error interno",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      }
-    }
-  }
-},
-"/api/v1/pedidos/{id}": {
-  "get": {
-    "tags": ["Pedidos"],
-    "summary": "Consultar pedido por ID",
-    "operationId": "obtenerPedidoPorId",
-    "security": [{ "BearerAuth": [] }],
-    "parameters": [
-      {
-        "name": "id",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "type": "integer",
-          "minimum": 1
-        }
-      }
-    ],
-    "responses": {
-      "200": {
-        "description": "Pedido encontrado",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/PedidoRespuesta"
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de pedidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PedidoListado"
+                  }
+                }
+              }
             }
-          }
-        }
-      },
-      "400": {
-        "description": "Identificador inválido",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "401": {
-        "description": "No autenticado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "403": {
-        "description": "Sin permisos",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "404": {
-        "description": "Pedido no encontrado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "500": {
-        "description": "Error interno",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      }
-    }
-  }
-},
-"/api/v1/pedidos/{id}/estado": {
-  "patch": {
-    "tags": ["Pedidos"],
-    "summary": "Actualizar estado del pedido",
-    "description": "Permite a vendedores y administradores actualizar el estado de un pedido.",
-    "operationId": "actualizarEstadoPedido",
-    "security": [{ "BearerAuth": [] }],
-    "parameters": [
-      {
-        "name": "id",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "type": "integer",
-          "minimum": 1
-        }
-      }
-    ],
-    "requestBody": {
-      "required": true,
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ActualizarEstadoPedido"
           },
-          "example": {
-            "estado": "Enviado"
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permisos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
           }
         }
       }
     },
-    "responses": {
-      "200": {
-        "description": "Estado actualizado correctamente",
-        "content": {
-          "application/json": {
+    "/api/v1/pedidos/{id}": {
+      "get": {
+        "tags": [
+          "Pedidos"
+        ],
+        "summary": "Consultar pedido por ID",
+        "operationId": "obtenerPedidoPorId",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "$ref": "#/components/schemas/ActualizarEstadoRespuesta"
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permisos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
             }
           }
         }
-      },
-      "400": {
-        "description": "ID o estado inválido",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "401": {
-        "description": "No autenticado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "403": {
-        "description": "Sin permisos",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "404": {
-        "description": "Pedido no encontrado",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
-      },
-      "500": {
-        "description": "Error interno",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/Mensaje" }
-          }
-        }
       }
-    }
-  }
-
-  },
-  "/api/v1/reportes/resumen": {
-    "get": {
-      "tags": ["Reportes"],
-      "summary": "Consultar resumen administrativo",
-      "description": "Solo ADMINISTRADOR. Las ventas se calculan exclusivamente desde pagos aprobados; pagos pendientes agrupa pendiente, creando y en_proceso.",
-      "operationId": "obtenerResumenReportes",
-      "security": [{ "BearerAuth": [] }],
-      "responses": {
-        "200": {
-          "description": "Resumen administrativo consultado correctamente.",
+    },
+    "/api/v1/pedidos/{id}/estado": {
+      "patch": {
+        "tags": [
+          "Pedidos"
+        ],
+        "summary": "Actualizar estado del pedido",
+        "description": "Permite a vendedores y administradores actualizar el estado de un pedido.",
+        "operationId": "actualizarEstadoPedido",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/ReporteResumenRespuesta" }
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarEstadoPedido"
+              },
+              "example": {
+                "estado": "Enviado"
+              }
             }
           }
         },
-        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
+        "responses": {
+          "200": {
+            "description": "Estado actualizado correctamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualizarEstadoRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID o estado inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permisos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reportes/resumen": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Consultar resumen administrativo",
+        "description": "Solo ADMINISTRADOR. Las ventas se calculan exclusivamente desde pagos aprobados; pagos pendientes agrupa pendiente, creando y en_proceso.",
+        "operationId": "obtenerResumenReportes",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen administrativo consultado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteResumenRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo ADMINISTRADOR puede consultar reportes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno al consultar PostgreSQL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reportes/ventas": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Consultar ventas aprobadas por período",
+        "description": "Solo ADMINISTRADOR. El rango de fechas es inclusivo, se interpreta en America/Santiago y agrupa por fecha_confirmacion de pagos aprobados.",
+        "operationId": "obtenerVentasPorPeriodo",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fecha_inicio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fecha_fin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "agrupacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dia",
+                "mes"
+              ],
+              "default": "dia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Serie de ventas consultada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteVentasRespuesta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fechas inválidas, rango invertido o agrupación no permitida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo ADMINISTRADOR puede consultar reportes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno al consultar PostgreSQL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reportes/pagos": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Consultar cantidad de pagos por estado",
+        "description": "Solo ADMINISTRADOR. Devuelve los estados actuales almacenados en pagos_mercadopago.",
+        "operationId": "obtenerResumenPagos",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen de pagos consultado correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportePagosRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo ADMINISTRADOR puede consultar reportes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno al consultar PostgreSQL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reportes/ventas/productos": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Consultar los diez productos más vendidos",
+        "description": "Solo ADMINISTRADOR. Suma unidades y subtotales de detalles asociados a pedidos con pago aprobado.",
+        "operationId": "obtenerProductosMasVendidos",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Productos más vendidos consultados correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteProductosRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo ADMINISTRADOR puede consultar reportes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno al consultar PostgreSQL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensaje"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
-  "/api/v1/reportes/ventas": {
-    "get": {
-      "tags": ["Reportes"],
-      "summary": "Consultar ventas aprobadas por período",
-      "description": "Solo ADMINISTRADOR. El rango de fechas es inclusivo, se interpreta en America/Santiago y agrupa por fecha_confirmacion de pagos aprobados.",
-      "operationId": "obtenerVentasPorPeriodo",
-      "security": [{ "BearerAuth": [] }],
-      "parameters": [
-        { "name": "fecha_inicio", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
-        { "name": "fecha_fin", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
-        { "name": "agrupacion", "in": "query", "required": false, "schema": { "type": "string", "enum": ["dia", "mes"], "default": "dia" } }
-      ],
-      "responses": {
-        "200": { "description": "Serie de ventas consultada correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReporteVentasRespuesta" } } } },
-        "400": { "description": "Fechas inválidas, rango invertido o agrupación no permitida.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
-      }
-    }
-  },
-  "/api/v1/reportes/pagos": {
-    "get": {
-      "tags": ["Reportes"],
-      "summary": "Consultar cantidad de pagos por estado",
-      "description": "Solo ADMINISTRADOR. Devuelve los estados actuales almacenados en pagos_mercadopago.",
-      "operationId": "obtenerResumenPagos",
-      "security": [{ "BearerAuth": [] }],
-      "responses": {
-        "200": { "description": "Resumen de pagos consultado correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReportePagosRespuesta" } } } },
-        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
-      }
-    }
-  },
-  "/api/v1/reportes/ventas/productos": {
-    "get": {
-      "tags": ["Reportes"],
-      "summary": "Consultar los diez productos más vendidos",
-      "description": "Solo ADMINISTRADOR. Suma unidades y subtotales de detalles asociados a pedidos con pago aprobado.",
-      "operationId": "obtenerProductosMasVendidos",
-      "security": [{ "BearerAuth": [] }],
-      "responses": {
-        "200": { "description": "Productos más vendidos consultados correctamente.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReporteProductosRespuesta" } } } },
-        "401": { "description": "No autenticado.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "403": { "description": "Solo ADMINISTRADOR puede consultar reportes.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } },
-        "500": { "description": "Error interno al consultar PostgreSQL.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mensaje" } } } }
-      }
-    }
-  }
-},
-"components": {
+  "components": {
     "securitySchemes": {
       "BearerAuth": {
         "type": "http",
@@ -2018,39 +2277,80 @@
       }
     },
     "schemas": {
-
       "ReporteResumenRespuesta": {
         "type": "object",
-        "required": ["mensaje", "resumen"],
+        "required": [
+          "mensaje",
+          "resumen"
+        ],
         "properties": {
-          "mensaje": { "type": "string" },
+          "mensaje": {
+            "type": "string"
+          },
           "resumen": {
             "type": "object",
             "properties": {
-              "total_usuarios": { "type": "integer" },
-              "total_productos": { "type": "integer" },
-              "total_pedidos": { "type": "integer" },
-              "total_ventas_aprobadas_clp": { "type": "string", "description": "Suma exacta en CLP, serializada como texto para conservar precisión NUMERIC." },
-              "pedidos_pagados": { "type": "integer" },
-              "pagos_pendientes": { "type": "integer" },
-              "pagos_rechazados": { "type": "integer" },
-              "pagos_cancelados": { "type": "integer" },
-              "pagos_con_error": { "type": "integer" }
+              "total_usuarios": {
+                "type": "integer"
+              },
+              "total_productos": {
+                "type": "integer"
+              },
+              "total_pedidos": {
+                "type": "integer"
+              },
+              "total_ventas_aprobadas_clp": {
+                "type": "string",
+                "description": "Suma exacta en CLP, serializada como texto para conservar precisión NUMERIC."
+              },
+              "pedidos_pagados": {
+                "type": "integer"
+              },
+              "pagos_pendientes": {
+                "type": "integer"
+              },
+              "pagos_rechazados": {
+                "type": "integer"
+              },
+              "pagos_cancelados": {
+                "type": "integer"
+              },
+              "pagos_con_error": {
+                "type": "integer"
+              }
             }
           }
         }
       },
       "ReporteVentasRespuesta": {
         "type": "object",
-        "required": ["mensaje", "filtros", "ventas"],
+        "required": [
+          "mensaje",
+          "filtros",
+          "ventas"
+        ],
         "properties": {
-          "mensaje": { "type": "string" },
+          "mensaje": {
+            "type": "string"
+          },
           "filtros": {
             "type": "object",
             "properties": {
-              "fecha_inicio": { "type": "string", "format": "date" },
-              "fecha_fin": { "type": "string", "format": "date" },
-              "agrupacion": { "type": "string", "enum": ["dia", "mes"] }
+              "fecha_inicio": {
+                "type": "string",
+                "format": "date"
+              },
+              "fecha_fin": {
+                "type": "string",
+                "format": "date"
+              },
+              "agrupacion": {
+                "type": "string",
+                "enum": [
+                  "dia",
+                  "mes"
+                ]
+              }
             }
           },
           "ventas": {
@@ -2058,9 +2358,15 @@
             "items": {
               "type": "object",
               "properties": {
-                "periodo": { "type": "string" },
-                "ventas_aprobadas_clp": { "type": "string" },
-                "pedidos_pagados": { "type": "integer" }
+                "periodo": {
+                  "type": "string"
+                },
+                "ventas_aprobadas_clp": {
+                  "type": "string"
+                },
+                "pedidos_pagados": {
+                  "type": "integer"
+                }
               }
             }
           }
@@ -2068,16 +2374,34 @@
       },
       "ReportePagosRespuesta": {
         "type": "object",
-        "required": ["mensaje", "pagos"],
+        "required": [
+          "mensaje",
+          "pagos"
+        ],
         "properties": {
-          "mensaje": { "type": "string" },
+          "mensaje": {
+            "type": "string"
+          },
           "pagos": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "estado_pago": { "type": "string", "enum": ["pendiente", "creando", "en_proceso", "aprobado", "rechazado", "cancelado", "error"] },
-                "cantidad": { "type": "integer" }
+                "estado_pago": {
+                  "type": "string",
+                  "enum": [
+                    "pendiente",
+                    "creando",
+                    "en_proceso",
+                    "aprobado",
+                    "rechazado",
+                    "cancelado",
+                    "error"
+                  ]
+                },
+                "cantidad": {
+                  "type": "integer"
+                }
               }
             }
           }
@@ -2085,288 +2409,326 @@
       },
       "ReporteProductosRespuesta": {
         "type": "object",
-        "required": ["mensaje", "productos"],
+        "required": [
+          "mensaje",
+          "productos"
+        ],
         "properties": {
-          "mensaje": { "type": "string" },
+          "mensaje": {
+            "type": "string"
+          },
           "productos": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "id_producto": { "type": "integer", "format": "int64" },
-                "nombre": { "type": "string" },
-                "unidades_vendidas": { "type": "integer" },
-                "ventas_aprobadas_clp": { "type": "string" }
+                "id_producto": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "unidades_vendidas": {
+                  "type": "integer"
+                },
+                "ventas_aprobadas_clp": {
+                  "type": "string"
+                }
               }
             }
           }
         }
       },
-
-"CrearPedido": {
-  "type": "object",
-  "required": ["productos", "entrega"],
-  "properties": {
-    "productos": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
+      "CrearPedido": {
         "type": "object",
-        "required": ["id", "cantidad"],
+        "required": [
+          "productos",
+          "entrega"
+        ],
         "properties": {
-          "id": {
-            "type": "integer",
-            "minimum": 1
+          "productos": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "cantidad"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cantidad": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
           },
-          "cantidad": {
-            "type": "integer",
-            "minimum": 1
+          "entrega": {
+            "type": "object",
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "retiro",
+                  "despacho"
+                ]
+              },
+              "direccion": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "comuna": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "region": {
+                "type": "string",
+                "maxLength": 100
+              }
+            }
           }
         }
-      }
-    },
-    "entrega": {
-      "type": "object",
-      "required": ["tipo"],
-      "properties": {
-        "tipo": {
-          "type": "string",
-          "enum": ["retiro", "despacho"]
-        },
-        "direccion": {
-          "type": "string",
-          "maxLength": 300
-        },
-        "comuna": {
-          "type": "string",
-          "maxLength": 100
-        },
-        "region": {
-          "type": "string",
-          "maxLength": 100
-        }
-      }
-    }
-  }
-},
-"CrearPedidoRespuesta": {
-  "type": "object",
-  "properties": {
-    "mensaje": {
-      "type": "string",
-      "example": "Pedido registrado correctamente"
-    },
-    "pedido": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "integer"
-        },
-        "codigo_pedido": {
-          "type": "string"
-        },
-        "fecha": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "estado": {
-          "type": "string"
-        },
-        "entrega": {
-          "$ref": "#/components/schemas/EntregaPedido"
-        },
-        "productos": {
-          "type": "array",
-          "items": {
+      },
+      "CrearPedidoRespuesta": {
+        "type": "object",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "example": "Pedido registrado correctamente"
+          },
+          "pedido": {
             "type": "object",
             "properties": {
-              "id_producto": {
+              "id": {
                 "type": "integer"
               },
-              "nombre": {
+              "codigo_pedido": {
                 "type": "string"
               },
-              "sku": {
+              "fecha": {
                 "type": "string",
-                "nullable": true
+                "format": "date-time"
               },
-              "cantidad": {
+              "estado": {
+                "type": "string"
+              },
+              "entrega": {
+                "$ref": "#/components/schemas/EntregaPedido"
+              },
+              "productos": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id_producto": {
+                      "type": "integer"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "sku": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "cantidad": {
+                      "type": "integer"
+                    },
+                    "precio_unitario_clp": {
+                      "type": "number"
+                    },
+                    "subtotal_clp": {
+                      "type": "number"
+                    },
+                    "stock_restante": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "totalProductos": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "PedidoListado": {
+        "type": "object",
+        "properties": {
+          "id_pedido": {
+            "type": "integer"
+          },
+          "id_usuario": {
+            "type": "integer"
+          },
+          "codigo_pedido": {
+            "type": "string"
+          },
+          "fecha_pedido": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "tipo_entrega": {
+            "type": "string",
+            "enum": [
+              "retiro",
+              "despacho"
+            ]
+          },
+          "direccion_entrega": {
+            "type": "string",
+            "nullable": true
+          },
+          "comuna_entrega": {
+            "type": "string",
+            "nullable": true
+          },
+          "region_entrega": {
+            "type": "string",
+            "nullable": true
+          },
+          "total_clp": {
+            "type": "number"
+          }
+        }
+      },
+      "EntregaPedido": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "retiro",
+              "despacho"
+            ]
+          },
+          "direccion": {
+            "type": "string",
+            "nullable": true
+          },
+          "comuna": {
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PedidoRespuesta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "codigo_pedido": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "entrega": {
+            "$ref": "#/components/schemas/EntregaPedido"
+          },
+          "productos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "cantidad": {
+                  "type": "integer"
+                },
+                "precio": {
+                  "type": "number"
+                },
+                "subtotal": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "totalProductos": {
+            "type": "number"
+          },
+          "historial": {
+            "type": "array",
+            "description": "Historial cronológico de cambios de estado del pedido.",
+            "items": {
+              "$ref": "#/components/schemas/HistorialEstadoPedido"
+            }
+          }
+        }
+      },
+      "ActualizarEstadoPedido": {
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En preparación",
+              "Enviado",
+              "Entregado",
+              "Cancelado"
+            ]
+          }
+        }
+      },
+      "ActualizarEstadoRespuesta": {
+        "type": "object",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "example": "Estado actualizado correctamente"
+          },
+          "pedido": {
+            "type": "object",
+            "properties": {
+              "id_pedido": {
                 "type": "integer"
               },
-              "precio_unitario_clp": {
-                "type": "number"
+              "codigo_pedido": {
+                "type": "string"
               },
-              "subtotal_clp": {
-                "type": "number"
+              "estado": {
+                "type": "string"
               },
-              "stock_restante": {
+              "id_estado_pedido": {
                 "type": "integer"
               }
             }
           }
-        },
-        "totalProductos": {
-          "type": "number"
         }
-      }
-    }
-  }
-},
-"PedidoListado": {
-  "type": "object",
-  "properties": {
-    "id_pedido": {
-      "type": "integer"
-    },
-    "id_usuario": {
-      "type": "integer"
-    },
-    "codigo_pedido": {
-      "type": "string"
-    },
-    "fecha_pedido": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "estado": {
-      "type": "string"
-    },
-    "tipo_entrega": {
-      "type": "string",
-      "enum": ["retiro", "despacho"]
-    },
-    "direccion_entrega": {
-      "type": "string",
-      "nullable": true
-    },
-    "comuna_entrega": {
-      "type": "string",
-      "nullable": true
-    },
-    "region_entrega": {
-      "type": "string",
-      "nullable": true
-    },
-    "total_clp": {
-      "type": "number"
-    }
-  }
-},
-"EntregaPedido": {
-  "type": "object",
-  "properties": {
-    "tipo": {
-      "type": "string",
-      "enum": ["retiro", "despacho"]
-    },
-    "direccion": {
-      "type": "string",
-      "nullable": true
-    },
-    "comuna": {
-      "type": "string",
-      "nullable": true
-    },
-    "region": {
-      "type": "string",
-      "nullable": true
-    }
-  }
-},
-"PedidoRespuesta": {
-  "type": "object",
-  "properties": {
-    "id": {
-      "type": "integer"
-    },
-    "codigo_pedido": {
-      "type": "string"
-    },
-    "fecha": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "estado": {
-      "type": "string"
-    },
-    "entrega": {
-      "$ref": "#/components/schemas/EntregaPedido"
-    },
-    "productos": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "nombre": {
-            "type": "string"
-          },
-          "sku": {
-            "type": "string",
-            "nullable": true
-          },
-          "cantidad": {
-            "type": "integer"
-          },
-          "precio": {
-            "type": "number"
-          },
-          "subtotal": {
-            "type": "number"
-          }
-        }
-      }
-    },
-    "totalProductos": {
-      "type": "number"
-    }
-  }
-},
-"ActualizarEstadoPedido": {
-  "type": "object",
-  "required": ["estado"],
-  "properties": {
-    "estado": {
-      "type": "string",
-      "enum": [
-        "Pendiente",
-        "En preparación",
-        "Enviado",
-        "Entregado",
-        "Cancelado"
-      ]
-    }
-  }
-},
-"ActualizarEstadoRespuesta": {
-  "type": "object",
-  "properties": {
-    "mensaje": {
-      "type": "string",
-      "example": "Estado actualizado correctamente"
-    },
-    "pedido": {
-      "type": "object",
-      "properties": {
-        "id_pedido": {
-          "type": "integer"
-        },
-        "codigo_pedido": {
-          "type": "string"
-        },
-        "estado": {
-          "type": "string"
-        },
-        "id_estado_pedido": {
-          "type": "integer"
-        }
-      }
-    }
-  }
-},
-
+      },
       "Mensaje": {
         "type": "object",
         "required": [
@@ -3051,6 +3413,34 @@
           "id": {
             "type": "integer",
             "example": 12
+          }
+        }
+      },
+      "HistorialEstadoPedido": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "estadoAnterior": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "estadoNuevo": {
+            "type": "string",
+            "example": "Pendiente"
+          },
+          "idUsuarioResponsable": {
+            "type": "integer",
+            "nullable": true,
+            "example": 7
+          },
+          "fechaCambio": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-10T12:00:00.000Z"
           }
         }
       }

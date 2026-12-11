@@ -211,6 +211,37 @@ const rutasReportes = fs.readFileSync(
     });
 });
 
+test('OpenAPI documenta el historial de estados de los pedidos', () => {
+    const pedido = openapi.components.schemas.PedidoRespuesta;
+    const historialRef = pedido.properties.historial;
+
+    assert.equal(historialRef.type, 'array');
+    assert.equal(
+        historialRef.items.$ref,
+        '#/components/schemas/HistorialEstadoPedido'
+    );
+
+    const historial = openapi.components.schemas.HistorialEstadoPedido;
+
+    assert.deepEqual(
+        Object.keys(historial.properties),
+        [
+            'id',
+            'estadoAnterior',
+            'estadoNuevo',
+            'idUsuarioResponsable',
+            'fechaCambio'
+        ]
+    );
+
+    assert.equal(historial.properties.id.type, 'integer');
+    assert.equal(historial.properties.estadoAnterior.nullable, true);
+    assert.equal(historial.properties.estadoNuevo.type, 'string');
+    assert.equal(historial.properties.idUsuarioResponsable.nullable, true);
+    assert.equal(historial.properties.idUsuarioResponsable.type, 'integer');
+    assert.equal(historial.properties.fechaCambio.format, 'date-time');
+});
+
 test('OpenAPI incluye ejemplos ficticios sin tokens utilizables ni secretos', () => {
     const textoEspecificacion = JSON.stringify(openapi);
 

@@ -386,6 +386,22 @@ async function crearPedido(datosPedido, idUsuario) {
 
         const pedido = resultadoPedido.rows[0];
 
+        // Registrar el estado inicial del pedido.
+        await cliente.query(
+            `INSERT INTO public.historial_estados_pedido (
+                id_pedido,
+                estado_anterior,
+                estado_nuevo,
+                id_usuario_responsable
+            )
+            VALUES ($1, NULL, $2, $3)`,
+            [
+                pedido.id_pedido,
+                'Pendiente',
+                Number(idUsuario)
+            ]
+        );
+
         // Guardar detalles históricos y descontar stock
         for (const detalle of detalles) {
 
@@ -649,6 +665,35 @@ async function obtenerPedidoPorId(
         }
     );
 
+    // Consultar historial de cambios de estado.
+    const resultadoHistorial = await pool.query(
+        `SELECT
+            id_historial,
+            estado_anterior,
+            estado_nuevo,
+            id_usuario_responsable,
+            fecha_cambio
+         FROM public.historial_estados_pedido
+         WHERE id_pedido = $1
+         ORDER BY fecha_cambio ASC, id_historial ASC`,
+        [idPedido]
+    );
+
+    const historial = resultadoHistorial.rows.map(
+        function(registro) {
+            return {
+                id: Number(registro.id_historial),
+                estadoAnterior: registro.estado_anterior,
+                estadoNuevo: registro.estado_nuevo,
+                idUsuarioResponsable:
+                    registro.id_usuario_responsable === null
+                        ? null
+                        : Number(registro.id_usuario_responsable),
+                fechaCambio: registro.fecha_cambio
+            };
+        }
+    );
+
     return {
         id: Number(pedido.id_pedido),
         codigo_pedido: pedido.codigo_pedido,
@@ -661,6 +706,7 @@ async function obtenerPedidoPorId(
             region: pedido.region_entrega
         },
         productos,
+        historial,
         totalProductos: Number(pedido.total_clp)
     };
 }

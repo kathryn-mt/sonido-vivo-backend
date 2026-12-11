@@ -268,6 +268,8 @@ function respuestasCrearPedido() {
             ]
         },
 
+        { rows: [] }, // INSERT historial inicial
+
         { rows: [] }, // INSERT detalle
 
         { rows: [{ stock: 8 }] }, // UPDATE stock
@@ -334,6 +336,15 @@ test(
         assert.ok(
             conexion.llamadas.some(
                 llamada => llamada.sql.includes('COMMIT')
+            )
+        );
+
+        assert.ok(
+            conexion.llamadas.some(
+                llamada =>
+                    llamada.sql.includes(
+                        'INSERT INTO public.historial_estados_pedido'
+                    )
             )
         );
     }
@@ -551,6 +562,20 @@ test(
                         subtotal_clp: '200000'
                     }
                 ]
+            },
+
+            {
+                rows: [
+                    {
+                        id_historial: 1,
+                        estado_anterior: null,
+                        estado_nuevo: 'Pendiente',
+                        id_usuario_responsable: 7,
+                        fecha_cambio: new Date(
+                            '2026-12-10T12:00:00.000Z'
+                        )
+                    }
+                ]
             }
         ]);
 
@@ -568,6 +593,10 @@ test(
         assert.equal(datos.id, 100);
 
         assert.equal(datos.productos.length, 1);
+
+        assert.equal(datos.historial.length, 1);
+        assert.equal(datos.historial[0].estadoAnterior, null);
+        assert.equal(datos.historial[0].estadoNuevo, 'Pendiente');
 
         assert.equal(
             datos.productos[0].nombre,
