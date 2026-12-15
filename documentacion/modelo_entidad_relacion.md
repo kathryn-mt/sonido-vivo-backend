@@ -1,142 +1,127 @@
+
+## 2. Diagrama Entidad-Relación
+
+El siguiente diagrama representa el modelo relacional de Sonido Vivo, mostrando las 14 entidades y sus relaciones mediante claves primarias y foráneas.
+
 ```mermaid
-
-
 erDiagram
-    ROLES ||--o{ USUARIOS : asigna
-    REGIONES ||--o{ COMUNAS : contiene
-    COMUNAS o|--o{ USUARIOS : residencia
-    MARCAS ||--o{ MODELOS : posee
-    MODELOS o|--o{ PRODUCTOS : identifica
-    CATEGORIAS ||--o{ PRODUCTOS : clasifica
-
-    USUARIOS o|--o{ PEDIDOS : realiza
-    TIPOS_ENTREGA ||--o{ PEDIDOS : utiliza
-    ESTADOS_PEDIDO ||--o{ PEDIDOS : tiene
-    COMUNAS o|--o{ PEDIDOS : destino
-
-    PEDIDOS ||--|{ DETALLE_PEDIDO : contiene
-    PRODUCTOS ||--o{ DETALLE_PEDIDO : incluye
-
-    PEDIDOS ||--o| PAGOS_MERCADOPAGO : registra
-
-    ROLES {
-        int id_rol PK
-        varchar nombre UK
-        varchar descripcion
+    regiones {
+        BIGINT id_region PK
+        VARCHAR nombre
     }
 
-    USUARIOS {
-        bigint id_usuario PK
-        int id_rol FK
-        int id_comuna FK
-        varchar nombre
-        varchar apellido
-        varchar correo UK
-        varchar password_hash
-        varchar run UK
-        varchar telefono
-        varchar direccion
-        boolean activo
+    roles {
+        BIGINT id_rol PK
+        VARCHAR nombre
+        TEXT descripcion
     }
 
-    REGIONES {
-        int id_region PK
-        varchar nombre UK
+    categorias {
+        BIGINT id_categoria PK
+        VARCHAR nombre
+        TEXT descripcion
     }
 
-    COMUNAS {
-        int id_comuna PK
-        int id_region FK
-        varchar nombre
+    estados_pedido {
+        BIGINT id_estado_pedido PK
+        VARCHAR nombre
+        TEXT descripcion
     }
 
-    MARCAS {
-        int id_marca PK
-        varchar nombre UK
+    tipos_entrega {
+        BIGINT id_tipo_entrega PK
+        VARCHAR nombre
+        TEXT descripcion
     }
 
-    MODELOS {
-        int id_modelo PK
-        int id_marca FK
-        varchar nombre
+    marcas {
+        BIGINT id_marca PK
+        VARCHAR nombre
     }
 
-    CATEGORIAS {
-        int id_categoria PK
-        varchar nombre UK
-        text descripcion
+    comunas {
+        BIGINT id_comuna PK
+        BIGINT id_region FK
+        VARCHAR nombre
     }
 
-    PRODUCTOS {
-        bigint id_producto PK
-        bigint id UK
-        int id_categoria FK
-        int id_modelo FK
-        varchar sku UK
-        varchar nombre
-        varchar marca
-        varchar modelo
-        varchar descripcion
-        numeric precio
-        numeric precio_clp
-        numeric precio_anterior_clp
-        int stock
-        varchar origen
-        varchar imagen_url
-        smallint activo
-        timestamp creado_en
+    modelos {
+        BIGINT id_modelo PK
+        BIGINT id_marca FK
+        VARCHAR nombre
     }
 
-    TIPOS_ENTREGA {
-        int id_tipo_entrega PK
-        varchar nombre UK
-        text descripcion
+    usuarios {
+        BIGINT id_usuario PK
+        BIGINT id_rol FK
+        BIGINT id_comuna FK
+        VARCHAR nombre
+        VARCHAR apellido
+        VARCHAR correo
+        VARCHAR password_hash
     }
 
-    ESTADOS_PEDIDO {
-        int id_estado_pedido PK
-        varchar nombre UK
-        text descripcion
+    productos {
+        BIGINT id_producto PK
+        BIGINT id_categoria FK
+        BIGINT id_modelo FK
+        VARCHAR sku
+        VARCHAR nombre
+        NUMERIC precio
+        INTEGER stock
+        BOOLEAN activo
     }
 
-    PEDIDOS {
-        bigint id_pedido PK
-        bigint id_usuario FK
-        int id_tipo_entrega FK
-        int id_estado_pedido FK
-        int id_comuna_entrega FK
-        varchar codigo_pedido UK
-        varchar nombre_contacto
-        varchar correo_contacto
-        varchar telefono_contacto
-        varchar direccion_entrega
-        varchar comuna_entrega_snapshot
-        varchar region_entrega_snapshot
-        timestamp fecha_pedido
-        numeric total_clp
+    pedidos {
+        BIGINT id_pedido PK
+        BIGINT id_usuario FK
+        BIGINT id_tipo_entrega FK
+        BIGINT id_estado_pedido FK
+        BIGINT id_comuna_entrega FK
+        VARCHAR codigo_pedido
+        NUMERIC total_clp
     }
 
-    DETALLE_PEDIDO {
-        bigint id_detalle PK
-        bigint id_pedido FK
-        bigint id_producto FK
-        varchar nombre_producto_snapshot
-        varchar sku_producto_snapshot
-        int cantidad
-        numeric precio_unitario_clp
-        numeric subtotal_clp
+    detalle_pedido {
+        BIGINT id_detalle PK
+        BIGINT id_pedido FK
+        BIGINT id_producto FK
+        INTEGER cantidad
+        NUMERIC precio_unitario_clp
+        NUMERIC subtotal_clp
     }
 
-    PAGOS_MERCADOPAGO {
-        bigint id_pago PK
-        bigint id_pedido FK,UK
-        varchar mp_order_id UK
-        uuid idempotency_key UK
-        numeric monto_clp
-        varchar moneda
-        varchar estado_pago
-        text checkout_url
-        timestamptz fecha_creacion
-        timestamptz fecha_actualizacion
-        timestamptz fecha_confirmacion
+    historial_estados_pedido {
+        BIGINT id_historial PK
+        BIGINT id_pedido FK
+        BIGINT id_usuario_responsable FK
+        VARCHAR estado_anterior
+        VARCHAR estado_nuevo
+        TIMESTAMP fecha_cambio
     }
+
+    pagos_mercadopago {
+        BIGINT id_pago PK
+        BIGINT id_pedido FK
+        VARCHAR mp_order_id
+        VARCHAR idempotency_key
+        NUMERIC monto_clp
+        VARCHAR estado_pago
+    }
+
+    regiones ||--o{ comunas : contiene
+    marcas ||--o{ modelos : posee
+    roles ||--o{ usuarios : asigna
+    comunas ||--o{ usuarios : registra
+    categorias ||--o{ productos : clasifica
+    modelos ||--o{ productos : identifica
+    usuarios ||--o{ pedidos : realiza
+    tipos_entrega ||--o{ pedidos : utiliza
+    estados_pedido ||--o{ pedidos : determina
+    comunas ||--o{ pedidos : recibe
+    pedidos ||--o{ detalle_pedido : contiene
+    productos ||--o{ detalle_pedido : incluye
+    pedidos ||--o{ historial_estados_pedido : registra
+    usuarios ||--o{ historial_estados_pedido : modifica
+    pedidos ||--o| pagos_mercadopago : tiene
+```
